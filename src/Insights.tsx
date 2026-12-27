@@ -36,7 +36,7 @@ export default function Insights({ profile }: { profile: Profile }) {
 
   return (
     <>
-      <select aria-label="Year" className="mt-4 rounded-xl border border-ink/20 bg-white px-3 py-2" value={year} onChange={(e) => setYear(+e.target.value)}>
+      <select aria-label="Year" className="mt-4 block rounded-xl border border-ink/20 bg-white px-3 py-2" value={year} onChange={(e) => setYear(+e.target.value)}>
         {available.map((y) => <option key={y}>{y}</option>)}
       </select>
       <p role="status" className="mt-3 text-sm text-ink/70">

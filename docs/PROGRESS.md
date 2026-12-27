@@ -38,4 +38,8 @@
 - 2026-12-27: step 15 done: MEME Wrapped story slides at #wrapped-YEAR (src/wrapped.ts,
   src/Wrapped.tsx), opened from Home. Manual Next/Back. npm test and the build not yet run.
 
-**Next step:** 16 (step 12, year-over-year comparison, is still to do)
+- 2026-12-27: step 17 done: "what if" savings sliders at #whatif-YEAR (src/whatif.ts,
+  src/WhatIf.tsx), opened from Home. Step 16 was skipped at the owner's request. npm test and the
+  build not yet run.
+
+**Next step:** 18 (steps 12, year comparison, and 16, shareable cards, are still to do)

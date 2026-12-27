@@ -9,6 +9,7 @@ import Report from './Report'
 import Settings from './Settings'
 import Transactions from './Transactions'
 import Upload from './Upload'
+import WhatIf from './WhatIf'
 import { useProfiles } from './useProfiles'
 import Wrapped from './Wrapped'
 
@@ -21,7 +22,9 @@ function usePage() {
   }, [])
   const report = hash.match(/^#report-(\d{4})$/)
   const wrapped = hash.match(/^#wrapped-(\d{4})$/)
+  const whatIf = hash.match(/^#whatif-(\d{4})$/)
   return {
+    whatIfYear: whatIf ? Number(whatIf[1]) : undefined,
     page: pages.find((p) => `#${p.id}` === hash) ?? pages[0],
     reportYear: report ? Number(report[1]) : undefined,
     wrappedYear: wrapped ? Number(wrapped[1]) : undefined,
@@ -38,7 +41,7 @@ function Icon({ d }: { d: string }) {
 }
 
 export default function App() {
-  const { page, reportYear, wrappedYear } = usePage()
+  const { page, reportYear, wrappedYear, whatIfYear } = usePage()
   const data = useProfiles()
   const activeId = data?.active?.id
   const saved = useLiveQuery(
@@ -71,7 +74,7 @@ export default function App() {
 
       <main key={page.id} className="mx-auto max-w-3xl animate-rise px-4 pt-6 pb-28 md:px-8 md:pt-10 print:max-w-none print:animate-none print:p-0">
         <p className="font-extrabold text-plum md:hidden print:block">MEME</p>
-        <h1 className="mt-2 text-2xl font-bold print:hidden">{reportYear ? 'Annual report' : page.title}</h1>
+        <h1 className="mt-2 text-2xl font-bold print:hidden">{reportYear ? 'Annual report' : whatIfYear ? 'What if?' : page.title}</h1>
         {data?.active && !reportYear && (
           <a href="#more" className="mt-2 inline-block max-w-full truncate rounded-full bg-lilac px-3 py-1 text-sm font-medium text-plum">
             {data.active.name} · {data.active.mode === 'personal' ? 'Personal' : 'Business'} · {data.active.currency}
@@ -85,6 +88,8 @@ export default function App() {
           </p>
         ) : reportYear && data.active ? (
           <Report key={data.active.id} profile={data.active} year={reportYear} />
+        ) : whatIfYear && data.active ? (
+          <WhatIf key={`${data.active.id}-${whatIfYear}`} profile={data.active} year={whatIfYear} />
         ) : page.id === 'more' ? (
           <Settings profiles={data.profiles} active={data.active} />
         ) : page.id === 'home' && data.active ? (

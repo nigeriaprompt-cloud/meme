@@ -111,6 +111,7 @@ export default function Upload({ profile }: { profile: Profile }) {
           <input type="file" accept=".csv,.xlsx,.xls" className="sr-only" onChange={choose} disabled={busy} />
         </label>
         <p className="mt-3 text-sm text-ink/70">Your file is read on this device and never uploaded. Excel: first sheet only.</p>
+        <a href="#security" className="inline-block py-1 text-sm font-medium text-plum underline">How your data is protected</a>
         <p className="mt-2 text-sm">
           Try an invented sample:{' '}
           <a className="font-medium text-plum underline" href="/samples/personal-2026.csv" download>Personal (CSV)</a>{' · '}

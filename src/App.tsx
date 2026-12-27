@@ -1,11 +1,14 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useState } from 'react'
+import Background from './Background'
 import Dashboard from './Dashboard'
+import Guest from './Guest'
 import Insights from './Insights'
 import { db } from './db'
 import { pages } from './pages'
 import ProfileForm from './ProfileForm'
 import Report from './Report'
+import SecurityInfo from './SecurityInfo'
 import Settings from './Settings'
 import Transactions from './Transactions'
 import Upload from './Upload'
@@ -24,6 +27,7 @@ function usePage() {
   const wrapped = hash.match(/^#wrapped-(\d{4})$/)
   const whatIf = hash.match(/^#whatif-(\d{4})$/)
   return {
+    security: hash === '#security',
     whatIfYear: whatIf ? Number(whatIf[1]) : undefined,
     page: pages.find((p) => `#${p.id}` === hash) ?? pages[0],
     reportYear: report ? Number(report[1]) : undefined,
@@ -41,7 +45,7 @@ function Icon({ d }: { d: string }) {
 }
 
 export default function App() {
-  const { page, reportYear, wrappedYear, whatIfYear } = usePage()
+  const { page, reportYear, wrappedYear, whatIfYear, security } = usePage()
   const data = useProfiles()
   const activeId = data?.active?.id
   const saved = useLiveQuery(
@@ -56,6 +60,7 @@ export default function App() {
 
   return (
     <div className="min-h-dvh md:pl-60 print:pl-0">
+      <Background />
       <nav aria-label="Main"
         className="print:hidden fixed inset-x-0 bottom-0 z-10 border-t border-lilac bg-white/95 backdrop-blur pb-[env(safe-area-inset-bottom)] md:inset-y-0 md:right-auto md:w-60 md:border-r md:border-t-0 md:p-4">
         <p className="mb-8 hidden px-3 text-2xl font-extrabold text-plum md:block">MEME</p>
@@ -78,7 +83,7 @@ export default function App() {
         <p className="flex items-center gap-2 font-display text-lg font-bold tracking-[0.2em] text-plum md:hidden print:flex">
           <img src="/icon.svg" alt="" className="size-7 rounded-lg" />MEME
         </p>
-        <h1 className="mt-3 text-3xl font-bold print:hidden">{reportYear ? 'Annual report' : whatIfYear ? 'What if?' : page.title}</h1>
+        <h1 className="mt-3 text-3xl font-bold print:hidden">{security ? 'Your data is protected' : reportYear ? 'Annual report' : whatIfYear ? 'What if?' : page.title}</h1>
         {data?.active && !reportYear && (
           <a href="#more" className="mt-2 inline-block max-w-full truncate rounded-full bg-lilac px-3 py-1 text-sm font-medium text-plum">
             {data.active.name} · {data.active.mode === 'personal' ? 'Personal' : 'Business'} · {data.active.currency}
@@ -90,6 +95,8 @@ export default function App() {
           <p role="alert" className="mt-6 text-money-out">
             MEME cannot open storage in this browser. Try turning off private browsing, then reload.
           </p>
+        ) : security ? (
+          <SecurityInfo />
         ) : reportYear && data.active ? (
           <Report key={data.active.id} profile={data.active} year={reportYear} />
         ) : whatIfYear && data.active ? (
@@ -109,6 +116,7 @@ export default function App() {
             <h2 className="text-lg font-semibold">Create your first profile</h2>
             <p className="mt-1 mb-4 text-ink/70">It stays on this device. No sign-up needed.</p>
             <ProfileForm />
+            <Guest />
           </section>
         ) : (
           <section className="mt-6 rounded-3xl border border-lilac bg-white px-6 py-12 text-center shadow-sm">

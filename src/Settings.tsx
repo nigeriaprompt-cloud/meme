@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { isStill, setStill } from './motion'
 import { currencies, deleteAllData, deleteProfile, switchProfile, type Profile } from './db'
 import ProfileForm from './ProfileForm'
 import Security from './Security'
@@ -8,6 +9,7 @@ const card = 'mt-6 rounded-3xl border border-lilac bg-white p-5 shadow-sm'
 export default function Settings({ profiles, active }: { profiles: Profile[]; active?: Profile }) {
   const [adding, setAdding] = useState(false)
   const [error, setError] = useState('')
+  const [still, setPaused] = useState(isStill)
 
   async function run(action: () => Promise<unknown>) {
     setError('')
@@ -60,6 +62,15 @@ export default function Settings({ profiles, active }: { profiles: Profile[]; ac
         )}
       </section>
       <Security />
+      <section className={card}>
+        <h2 className="text-lg font-semibold">Look and safety</h2>
+        <label className="mt-2 flex items-center gap-3 py-2">
+          <input type="checkbox" className="size-5 accent-plum" checked={!still}
+            onChange={(e) => { setStill(!e.target.checked); setPaused(!e.target.checked) }} />
+          Moving background
+        </label>
+        <a href="#security" className="inline-block py-2 font-medium text-plum underline">How your data is protected</a>
+      </section>
       <section className={card}>
         <h2 className="text-lg font-semibold">Your data</h2>
         <p className="mt-1 text-ink/70">Everything is stored only in this browser. Clearing browser data removes it.</p>

@@ -1,3 +1,4 @@
+import { formatDate } from './dates'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useState, type ChangeEvent } from 'react'
 import { deleteImport, readImports, readTransactions, saveImport, type Profile } from './db'
@@ -111,6 +112,7 @@ export default function Upload({ profile }: { profile: Profile }) {
           <input type="file" accept=".csv,.xlsx,.xls" className="sr-only" onChange={choose} disabled={busy} />
         </label>
         <p className="mt-3 text-sm text-ink/70">Your file is read on this device and never uploaded. Excel: first sheet only.</p>
+        <a href="#security" className="inline-block py-1 text-sm font-medium text-plum underline">How your data is protected</a>
         <p className="mt-2 text-sm">
           Try an invented sample:{' '}
           <a className="font-medium text-plum underline" href="/samples/personal-2026.csv" download>Personal (CSV)</a>{' · '}
@@ -196,7 +198,7 @@ export default function Upload({ profile }: { profile: Profile }) {
                             <span className="min-w-0 flex-1">
                               <span className="block break-words">{r.description}</span>
                               <span className="block text-ink/70">
-                                {r.date} · {duplicates![i] === 'saved' ? 'already saved' : 'repeated in file'}
+                                {formatDate(r.date)} · {duplicates![i] === 'saved' ? 'already saved' : 'repeated in file'}
                               </span>
                             </span>
                             <span>{r.direction === 'in' ? '+' : '−'}{money(r.amountMinor)}</span>
@@ -213,7 +215,7 @@ export default function Upload({ profile }: { profile: Profile }) {
                   <li key={i} className="flex items-center gap-3 py-2 text-sm">
                     <div className="min-w-0 flex-1">
                       <p className="truncate">{r.description}</p>
-                      <p className="text-ink/70">{r.date}</p>
+                      <p className="text-ink/70">{formatDate(r.date)}</p>
                     </div>
                     <span className={r.direction === 'in' ? 'font-medium text-money-in' : 'font-medium text-money-out'}>
                       {r.direction === 'in' ? '+' : '−'}{money(r.amountMinor)}

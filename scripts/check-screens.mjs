@@ -7,7 +7,7 @@ const base = 'http://localhost:4173/'
 const problems = []
 const browser = await chromium.launch()
 const context = await browser.newContext({ viewport: { width: 360, height: 740 }, hasTouch: true, reducedMotion: 'reduce' })
-const page = await context.newPage()
+let page = await context.newPage()
 page.setDefaultTimeout(15_000)
 page.on('pageerror', (e) => problems.push(`page error: ${e.message}`))
 page.on('console', (m) => m.type() === 'error' && problems.push(`console error: ${m.text()}`))
@@ -84,6 +84,18 @@ try {
   console.log(`first load: ${Math.round(bytes / 1024)} kB of response bodies`)
 
   await check('first visit')
+  const guestContext = await browser.newContext({ viewport: { width: 360, height: 740 }, reducedMotion: 'reduce' })
+  const first = page
+  page = await guestContext.newPage()
+  await page.goto(base)
+  await page.getByRole('button', { name: 'Continue as guest' }).click()
+  await page.getByText('Nothing to show yet').waitFor()
+  await check('guest home')
+  await go('security')
+  await page.getByText('Turn on a passcode to encrypt').waitFor()
+  await check('security page')
+  await guestContext.close()
+  page = first
   await createProfile('Sample Ada', 'Personal')
   await page.getByText('Nothing to show yet').waitFor()
   await check('empty home')

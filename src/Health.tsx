@@ -13,9 +13,24 @@ export default function HealthCard({ mode, entries }: { mode: Mode; entries: Hea
   return (
     <section className="mt-3 rounded-3xl border border-lilac bg-white p-4 shadow-sm">
       <h2 className="text-sm font-medium text-ink/70">Financial health</h2>
-      <p className="text-4xl font-bold text-plum">{result.score}<span className="text-base font-normal text-ink/70"> out of 100</span></p>
-      <p className="mt-2 font-semibold">{result.personality.name}</p>
-      <p className="text-sm">{result.personality.reason}</p>
+      <div className="mt-2 flex items-center gap-4">
+        <div className="relative size-24 shrink-0">
+          <svg aria-hidden="true" viewBox="0 0 36 36" className="size-full -rotate-90" fill="none" strokeWidth="3">
+            <circle cx="18" cy="18" r="15.9155" className="stroke-lilac" />
+            {result.score > 0 && (
+              <circle cx="18" cy="18" r="15.9155" className="animate-ring stroke-plum" strokeLinecap="round" strokeDasharray={`${result.score} 100`} />
+            )}
+          </svg>
+          <p className="absolute inset-0 flex flex-col items-center justify-center">
+            <span className="text-2xl font-bold text-plum">{result.score}</span>
+            <span className="text-[11px] text-ink/70">out of 100</span>
+          </p>
+        </div>
+        <div className="min-w-0">
+          <p className="font-display text-lg font-bold">{result.personality.name}</p>
+          <p className="text-sm">{result.personality.reason}</p>
+        </div>
+      </div>
       <details className="mt-2 text-sm">
         <summary className="cursor-pointer py-1 font-medium text-plum">How this is worked out</summary>
         <ul className="mt-1 divide-y divide-lilac">

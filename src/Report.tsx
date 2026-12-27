@@ -1,12 +1,10 @@
+import { formatDate, formatMonth } from './dates'
 import { useEffect } from 'react'
 import { byCategory, inYear, largest, monthly, totals } from './calc'
 import type { Profile } from './db'
 import { useEntries } from './useEntries'
 
 const section = 'mt-4 rounded-3xl border border-lilac bg-white p-5 print:mt-3 print:rounded-none print:border-0 print:border-t print:px-0'
-const monthName = (ym: string) =>
-  new Date(`${ym}-01T00:00:00Z`).toLocaleDateString('en-GB', { month: 'short', timeZone: 'UTC' })
-
 export default function Report({ profile, year }: { profile: Profile; year: number }) {
   const all = useEntries(profile)
 
@@ -49,7 +47,7 @@ export default function Report({ profile, year }: { profile: Profile; year: numb
       <section className={section}>
         <h2 className="text-xl font-bold">{profile.name}: {year} annual report</h2>
         <p className="mt-1 text-sm text-ink/70">
-          {rows.length} transactions from {dates[0]} to {dates[dates.length - 1]}, with data in {months.length} of 12 months.
+          {rows.length} transactions from {formatDate(dates[0])} to {formatDate(dates[dates.length - 1])}, with data in {months.length} of 12 months.
         </p>
         {months.length < 12 && <p className="mt-1 text-sm font-medium">This is not a full year, so totals cover only the data uploaded.</p>}
         <dl className="mt-3 space-y-1">
@@ -74,7 +72,7 @@ export default function Report({ profile, year }: { profile: Profile; year: numb
             <tbody>
               {months.map((m) => (
                 <tr key={m.month} className="border-b border-lilac/60">
-                  <th className="py-1 text-left font-medium">{monthName(m.month)}</th>
+                  <th className="py-1 text-left font-medium">{formatMonth(m.month)}</th>
                   <td className="pl-2">{money(m.income)}</td><td className="pl-2">{money(m.spending)}</td><td className="pl-2">{money(m.surplus)}</td>
                 </tr>
               ))}
@@ -103,7 +101,7 @@ export default function Report({ profile, year }: { profile: Profile; year: numb
           <ol className="mt-2 space-y-1 text-sm">
             {largest(rows, 'out', 10).map((r) => (
               <li key={r.id} className="flex justify-between gap-3">
-                <span className="min-w-0 break-words">{r.date} · {r.description}</span>
+                <span className="min-w-0 break-words">{formatDate(r.date)} · {r.description}</span>
                 <span>{money(r.amountMinor)}</span>
               </li>
             ))}

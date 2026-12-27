@@ -1,3 +1,4 @@
+import { formatDate } from './dates'
 import { useMemo, useState } from 'react'
 import Ask from './Ask'
 import { inYear, years } from './calc'
@@ -69,7 +70,7 @@ export default function Insights({ profile }: { profile: Profile }) {
               <ul className="mt-1 divide-y divide-lilac">
                 {f.evidence.map((e) => (
                   <li key={e.id} className="flex justify-between gap-3 py-1">
-                    <span className="min-w-0 break-words">{e.date} · {e.description}</span>
+                    <span className="min-w-0 break-words">{formatDate(e.date)} · {e.description}</span>
                     <span>{format.format(e.amountMinor / 100)}</span>
                   </li>
                 ))}

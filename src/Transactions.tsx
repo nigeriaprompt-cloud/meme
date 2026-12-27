@@ -1,3 +1,4 @@
+import { formatDate, formatMonth } from './dates'
 import { useMemo, useState } from 'react'
 import { categories, payeeKey } from './categories'
 import { setCategory, type Profile } from './db'
@@ -5,9 +6,6 @@ import { useEntries } from './useEntries'
 
 const PAGE = 50
 const field = 'w-full rounded-xl border border-ink/20 bg-white px-3 py-2'
-const monthName = (ym: string) =>
-  new Date(`${ym}-01T00:00:00Z`).toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' })
-
 export default function Transactions({ profile }: { profile: Profile }) {
   const entries = useEntries(profile)
   const [search, setSearch] = useState('')
@@ -55,7 +53,7 @@ export default function Transactions({ profile }: { profile: Profile }) {
           value={search} onChange={filter(setSearch)} />
         <select aria-label="Month" className={field} value={month} onChange={filter(setMonth)}>
           <option value="">All months</option>
-          {[...new Set(all.map((t) => t.date.slice(0, 7)))].map((m) => <option key={m} value={m}>{monthName(m)}</option>)}
+          {[...new Set(all.map((t) => t.date.slice(0, 7)))].map((m) => <option key={m} value={m}>{formatMonth(m)}</option>)}
         </select>
         <select aria-label="Category" className={field} value={category} onChange={filter(setFilter)}>
           <option value="">All categories</option>
@@ -89,7 +87,7 @@ export default function Transactions({ profile }: { profile: Profile }) {
                   className="flex w-full items-start gap-3 px-4 py-3 text-left">
                   <span className="min-w-0 flex-1">
                     <span className="block break-words font-medium">{t.description}</span>
-                    <span className="block text-sm text-ink/70">{t.date}</span>
+                    <span className="block text-sm text-ink/70">{formatDate(t.date)}</span>
                     <span className="mt-1 inline-block rounded-full bg-lilac px-2 py-0.5 text-xs text-plum">{t.category}</span>
                   </span>
                   <span className={`font-semibold ${t.direction === 'in' ? 'text-money-in' : 'text-money-out'}`}>

@@ -2,6 +2,7 @@
  * Rule-based detection of money leaks and unusual payments. Every finding lists the
  * transactions it came from. Thresholds are named below so they can be tuned.
  */
+import { formatDate, formatMonth } from './dates'
 import { byCategory, isSpending, monthly, type Entry } from './calc'
 import { payeeKey } from './categories'
 
@@ -98,7 +99,7 @@ export function findLeaks(entries: Txn[], money: (minor: number) => string): Fin
   for (const list of groupBy(spending, (e) => `${e.date}|${e.amountMinor}|${payeeKey(e.description)}`)) {
     if (list.length < 2 || list[0].category === 'Bank charges') continue
     add('duplicate', `Possible double charge: ${list[0].description}`,
-      `${list.length} payments of ${money(list[0].amountMinor)} on ${list[0].date}. They may be real separate purchases.`,
+      `${list.length} payments of ${money(list[0].amountMinor)} on ${formatDate(list[0].date)}. They may be real separate purchases.`,
       sum(list) - list[0].amountMinor, list, {
         why: 'If you were charged twice by mistake, you can ask for the money back.',
         action: 'Compare with your receipts. If you only bought once, report it to your bank or the seller.',
@@ -115,7 +116,7 @@ export function findLeaks(entries: Txn[], money: (minor: number) => string): Fin
     if (isMonthly(list)) {
       list.forEach((e) => recurring.add(e.id))
       add('recurring', `Monthly: ${last.description}`,
-        `${list.length} payments totalling ${money(sum(list))}. The latest was ${money(last.amountMinor)} on ${last.date}.`,
+        `${list.length} payments totalling ${money(sum(list))}. The latest was ${money(last.amountMinor)} on ${formatDate(last.date)}.`,
         sum(list), list, SUBSCRIPTIONS.includes(last.category)
           ? {
               why: 'A subscription keeps charging whether or not you use it.',
@@ -132,7 +133,7 @@ export function findLeaks(entries: Txn[], money: (minor: number) => string): Fin
       const step = priceStep(list)
       if (step) {
         add('increase', `Price went up: ${last.description}`,
-          `From ${money(step.before)} to ${money(step.now)} since ${step.since}, ${money(step.now - step.before)} more each time.`,
+          `From ${money(step.before)} to ${money(step.now)} since ${formatDate(step.since)}, ${money(step.now - step.before)} more each time.`,
           step.now - step.before, list, {
             why: 'The higher price repeats with every payment.',
             action: 'Check that the plan is still worth the new price. If not, downgrade or cancel.',
@@ -159,7 +160,7 @@ export function findLeaks(entries: Txn[], money: (minor: number) => string): Fin
     for (const e of list) {
       if (e.amountMinor < usual * UNUSUAL_TIMES || recurring.has(e.id)) continue
       add('unusual', `Unusually large: ${e.description}`,
-        `${money(e.amountMinor)} on ${e.date}. A typical ${e.category} payment is ${money(Math.round(usual))}.`,
+        `${money(e.amountMinor)} on ${formatDate(e.date)}. A typical ${e.category} payment is ${money(Math.round(usual))}.`,
         e.amountMinor, [e], {
           why: 'A much bigger payment than usual can upset your budget, or be one you do not recognise.',
           action: 'Confirm you made it. If you do not recognise it, contact your bank at once.',
@@ -172,7 +173,7 @@ export function findLeaks(entries: Txn[], money: (minor: number) => string): Fin
   for (const m of monthly(sorted)) {
     if (m.income === 0 || m.surplus >= 0) continue
     const rows = spending.filter((e) => e.date.startsWith(m.month))
-    add('overspent', `Spent more than came in: ${m.month}`,
+    add('overspent', `Spent more than came in: ${formatMonth(m.month)}`,
       `Spending was ${money(m.spending)} and money in was ${money(m.income)}, a gap of ${money(-m.surplus)}.`,
       -m.surplus, [...rows].sort((a, b) => b.amountMinor - a.amountMinor), {
         why: 'The gap has to come from savings, borrowing or money already in the account.',

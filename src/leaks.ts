@@ -2,7 +2,7 @@
  * Rule-based detection of money leaks and unusual payments. Every finding lists the
  * transactions it came from. Thresholds are named below so they can be tuned.
  */
-import { isSpending, monthly, type Entry } from './calc'
+import { byCategory, isSpending, monthly, type Entry } from './calc'
 import { payeeKey } from './categories'
 
 export type Txn = Entry & { id: number; description: string }
@@ -14,7 +14,14 @@ export interface Finding {
   detail: string
   amountMinor: number
   evidence: Txn[]
+  why: string
+  action: string
+  /** Null when no saving can be honestly calculated; impact then says so. */
+  impactMinor: number | null
+  impact: string
 }
+
+type Advice = Pick<Finding, 'why' | 'action' | 'impactMinor' | 'impact'>
 
 const MIN_REPEATS = 3 // payments needed to call something monthly
 const MONTHLY_GAP = [25, 35] // days
@@ -24,6 +31,10 @@ const UNUSUAL_TIMES = 3 // times the usual amount in its category
 const UNUSUAL_HISTORY = 5 // payments needed to know what is usual
 const FREQUENT_PER_MONTH = 2
 const FREQUENT_MIN = 6
+const CUT_SHARE = 0.25 // example cut used to estimate savings on frequent payments
+// Set by government, so switching bank or settings will not remove them.
+const GOVERNMENT_CHARGE = /stamp duty|emtl|transfer levy|\bvat\b/i
+const SUBSCRIPTIONS = ['Subscriptions', 'Software & subscriptions']
 
 const sum = (list: Txn[]) => list.reduce((t, e) => t + e.amountMinor, 0)
 const median = (values: number[]) => {
@@ -68,19 +79,32 @@ export function findLeaks(entries: Txn[], money: (minor: number) => string): Fin
   const sorted = [...entries].sort((a, b) => a.date.localeCompare(b.date) || a.id - b.id)
   const spending = sorted.filter(isSpending)
   const found: Finding[] = []
-  const add = (kind: Finding['kind'], title: string, detail: string, amountMinor: number, evidence: Txn[]) =>
-    found.push({ id: `${kind}-${evidence[0].id}`, kind, title, detail, amountMinor, evidence })
+  const add = (kind: Finding['kind'], title: string, detail: string, amountMinor: number, evidence: Txn[], advice: Advice) =>
+    found.push({ id: `${kind}-${evidence[0].id}`, kind, title, detail, amountMinor, evidence, ...advice })
 
   const charges = spending.filter((e) => e.category === 'Bank charges')
   if (charges.length) {
-    add('charges', 'Bank charges', `${charges.length} charges totalling ${money(sum(charges))}.`, sum(charges), charges)
+    const avoidable = sum(charges.filter((e) => !GOVERNMENT_CHARGE.test(e.description)))
+    add('charges', 'Bank charges', `${charges.length} charges totalling ${money(sum(charges))}.`, sum(charges), charges, {
+      why: 'Charges are small one at a time, so they are easy to miss.',
+      action: 'Ask your bank which of these you can switch off or reduce, such as paid alerts or card fees.',
+      impactMinor: avoidable || null,
+      impact: avoidable
+        ? `Up to ${money(avoidable)} for a similar period, if all non-government charges could be removed.`
+        : 'No saving estimated: these look like government charges.',
+    })
   }
 
   for (const list of groupBy(spending, (e) => `${e.date}|${e.amountMinor}|${payeeKey(e.description)}`)) {
     if (list.length < 2 || list[0].category === 'Bank charges') continue
     add('duplicate', `Possible double charge: ${list[0].description}`,
       `${list.length} payments of ${money(list[0].amountMinor)} on ${list[0].date}. They may be real separate purchases.`,
-      sum(list) - list[0].amountMinor, list)
+      sum(list) - list[0].amountMinor, list, {
+        why: 'If you were charged twice by mistake, you can ask for the money back.',
+        action: 'Compare with your receipts. If you only bought once, report it to your bank or the seller.',
+        impactMinor: sum(list) - list[0].amountMinor,
+        impact: `${money(sum(list) - list[0].amountMinor)} back, only if the extra payment was a mistake.`,
+      })
   }
 
   const recurring = new Set<number>()
@@ -92,17 +116,40 @@ export function findLeaks(entries: Txn[], money: (minor: number) => string): Fin
       list.forEach((e) => recurring.add(e.id))
       add('recurring', `Monthly: ${last.description}`,
         `${list.length} payments totalling ${money(sum(list))}. The latest was ${money(last.amountMinor)} on ${last.date}.`,
-        sum(list), list)
+        sum(list), list, SUBSCRIPTIONS.includes(last.category)
+          ? {
+              why: 'A subscription keeps charging whether or not you use it.',
+              action: 'Cancel it if you no longer use it, or move to a cheaper plan.',
+              impactMinor: last.amountMinor * 12,
+              impact: `${money(last.amountMinor * 12)} over 12 months if you cancel, at the latest price.`,
+            }
+          : {
+              why: 'This money is likely to be needed again every month.',
+              action: 'Set it aside in your monthly budget. No change is needed if you expect this payment.',
+              impactMinor: null,
+              impact: 'No saving estimated: this may be a payment you need.',
+            })
       const step = priceStep(list)
       if (step) {
         add('increase', `Price went up: ${last.description}`,
           `From ${money(step.before)} to ${money(step.now)} since ${step.since}, ${money(step.now - step.before)} more each time.`,
-          step.now - step.before, list)
+          step.now - step.before, list, {
+            why: 'The higher price repeats with every payment.',
+            action: 'Check that the plan is still worth the new price. If not, downgrade or cancel.',
+            impactMinor: (step.now - step.before) * 12,
+            impact: `${money((step.now - step.before) * 12)} extra over 12 monthly payments at the new price.`,
+          })
       }
     } else if (list.length >= FREQUENT_MIN && list.length / monthsWithData >= FREQUENT_PER_MONTH) {
+      const cut = Math.round((sum(list) * CUT_SHARE) / monthsWithData)
       add('frequent', `Frequent: ${last.description}`,
         `${list.length} payments totalling ${money(sum(list))}, about ${money(Math.round(sum(list) / list.length))} each.`,
-        sum(list), list)
+        sum(list), list, {
+          why: 'Frequent payments can add up to more than you expect.',
+          action: 'Decide on a monthly limit for this and check it halfway through the month.',
+          impactMinor: cut,
+          impact: `About ${money(cut)} a month if you spent a quarter less on this.`,
+        })
     }
   }
 
@@ -113,7 +160,12 @@ export function findLeaks(entries: Txn[], money: (minor: number) => string): Fin
       if (e.amountMinor < usual * UNUSUAL_TIMES || recurring.has(e.id)) continue
       add('unusual', `Unusually large: ${e.description}`,
         `${money(e.amountMinor)} on ${e.date}. A typical ${e.category} payment is ${money(Math.round(usual))}.`,
-        e.amountMinor, [e])
+        e.amountMinor, [e], {
+          why: 'A much bigger payment than usual can upset your budget, or be one you do not recognise.',
+          action: 'Confirm you made it. If you do not recognise it, contact your bank at once.',
+          impactMinor: null,
+          impact: 'No saving estimated: this may be a planned one-off.',
+        })
     }
   }
 
@@ -122,7 +174,12 @@ export function findLeaks(entries: Txn[], money: (minor: number) => string): Fin
     const rows = spending.filter((e) => e.date.startsWith(m.month))
     add('overspent', `Spent more than came in: ${m.month}`,
       `Spending was ${money(m.spending)} and money in was ${money(m.income)}, a gap of ${money(-m.surplus)}.`,
-      -m.surplus, [...rows].sort((a, b) => b.amountMinor - a.amountMinor))
+      -m.surplus, [...rows].sort((a, b) => b.amountMinor - a.amountMinor), {
+        why: 'The gap has to come from savings, borrowing or money already in the account.',
+        action: `Start with ${byCategory(rows, 'out')[0].category}, your biggest spending category that month.`,
+        impactMinor: -m.surplus,
+        impact: `${money(-m.surplus)} less spending would have matched the money in that month.`,
+      })
   }
 
   // Most actionable kinds first, then by size.

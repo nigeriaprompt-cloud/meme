@@ -25,4 +25,8 @@
 - 2026-12-27: step 10 done: leak detection (src/leaks.ts, thresholds at the top) and Insights screen
   with evidence. Step 11 adds why it matters, action and estimated impact to each finding.
 
-**Next step:** 11
+- 2026-12-27: step 11 done: each finding shows why it matters, action and estimated impact
+  (src/leaks.ts). Impact is left empty when it cannot be calculated; impacts overlap, so never total
+  them. npm test and the build were not run (packages could not be installed); run both.
+
+**Next step:** 12

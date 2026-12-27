@@ -50,6 +50,14 @@ export default function Insights({ profile }: { profile: Profile }) {
             <span className="rounded-full bg-lilac px-2 py-0.5 text-xs font-medium text-plum">{labels[f.kind]}</span>
             <h2 className="mt-2 font-semibold break-words">{f.title}</h2>
             <p className="mt-1 text-sm">{f.detail}</p>
+            <dl className="mt-3 space-y-2 text-sm">
+              {([['Why it matters', f.why], ['What to do', f.action], ['Estimated impact', f.impact]] as const).map(([term, text]) => (
+                <div key={term}>
+                  <dt className="font-medium text-ink/70">{term}</dt>
+                  <dd>{text}</dd>
+                </div>
+              ))}
+            </dl>
             <details className="mt-2 text-sm">
               <summary className="cursor-pointer py-1 font-medium text-plum">
                 Show {f.evidence.length === 1 ? 'the transaction' : `${f.evidence.length} transactions`}

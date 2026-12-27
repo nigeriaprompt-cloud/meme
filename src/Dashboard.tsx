@@ -63,40 +63,44 @@ export default function Dashboard({ profile }: { profile: Profile }) {
         </select>
       </div>
 
-      <a href={`#wrapped-${year}`} className="mt-4 block rounded-xl bg-rose py-3 text-center font-semibold text-white">
-        Play your {year} MEME Wrapped
-      </a>
-      <a href={`#whatif-${year}`} className="mt-4 block rounded-xl bg-lilac py-3 text-center font-semibold text-plum">
-        What if I spent less?
-      </a>
-      <a href={`#report-${year}`} className="mt-4 block rounded-xl bg-plum py-3 text-center font-semibold text-white">
-        {year} annual report (PDF)
-      </a>
-
-      <section className={card} aria-live="polite">
-        <h2 className="text-sm font-medium text-ink/70">{result} in {period}</h2>
-        <p className={`mt-1 text-3xl font-bold break-words ${t.surplus < 0 ? 'text-money-out' : ''}`}>{money(Math.abs(t.surplus))}</p>
-        <dl className="mt-4 grid gap-3 sm:grid-cols-2">
-          <div className="rounded-2xl bg-blush p-3">
-            <dt className="text-sm text-ink/70">Money in</dt>
-            <dd className="font-semibold break-words text-money-in">{money(t.income)}</dd>
-          </div>
-          <div className="rounded-2xl bg-blush p-3">
-            <dt className="text-sm text-ink/70">{spendWord}</dt>
-            <dd className="font-semibold break-words text-money-out">{money(t.spending)}</dd>
-          </div>
+      <section aria-live="polite" className="mt-4 rounded-3xl bg-linear-to-br from-plum to-[#3f1656] p-6 text-white shadow-xl shadow-plum/25">
+        <h2 className="text-sm font-medium tracking-wide text-white/80">{result} in {period}</h2>
+        <p key={period} className="mt-1 animate-rise text-4xl font-bold break-words">{money(Math.abs(t.surplus))}</p>
+        <dl className="mt-5 grid grid-cols-2 gap-3">
+          {([['Money in', '↓', t.income], [spendWord, '↑', t.spending]] as const).map(([label, arrow, v]) => (
+            <div key={label} className="min-w-0 rounded-2xl bg-white/10 p-3">
+              <dt className="text-sm text-white/80"><span aria-hidden="true">{arrow} </span>{label}</dt>
+              <dd className="text-[15px] font-semibold break-words">{money(v)}</dd>
+            </div>
+          ))}
         </dl>
         {extras.length > 0 && (
-          <dl className="mt-3 space-y-1 text-sm">
+          <dl className="mt-4 space-y-1 border-t border-white/15 pt-3 text-sm">
             {extras.map(([label, v]) => (
               <div key={label} className="flex justify-between gap-3">
-                <dt className="text-ink/70">{label}</dt>
+                <dt className="text-white/80">{label}</dt>
                 <dd className="font-medium">{money(v)}</dd>
               </div>
             ))}
           </dl>
         )}
       </section>
+
+      <div className="mt-3 grid grid-cols-3 gap-3">
+        {([
+          [`#wrapped-${year}`, 'Wrapped', `${year} story`, 'M8 5v14l11-7z'],
+          [`#whatif-${year}`, 'What if?', 'Spend less', 'M4 7h10m4 0h2M4 17h4m4 0h8M16 5v4M10 15v4'],
+          [`#report-${year}`, 'Report', 'Save as PDF', 'M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6'],
+        ] as const).map(([href, title, hint, icon]) => (
+          <a key={title} href={href} className="flex flex-col items-center gap-1 rounded-2xl border border-plum/10 bg-white px-1 py-3 text-center shadow-sm">
+            <span className="flex size-10 items-center justify-center rounded-full bg-lilac text-plum">
+              <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={icon} /></svg>
+            </span>
+            <span className="text-sm font-semibold">{title}</span>
+            <span className="text-xs text-ink/70">{hint}</span>
+          </a>
+        ))}
+      </div>
 
       <section className={`${card} max-sm:px-3`}>
         <h2 className="font-semibold">Month by month, {year}</h2>
@@ -112,8 +116,8 @@ export default function Dashboard({ profile }: { profile: Profile }) {
               title={s.data ? `In ${money(s.data.income)} · Out ${money(s.data.spending)}` : 'No data'}
               className="min-w-0 flex-1 rounded-lg pt-1 aria-pressed:bg-lilac disabled:opacity-40">
               <span className="flex h-32 items-end justify-center gap-0.5 border-b border-ink/15">
-                <span className="w-2/5 max-w-4 rounded-t bg-plum transition-[height] duration-300" style={{ height: height(s.data?.income ?? 0) }} />
-                <span className="w-2/5 max-w-4 rounded-t bg-[#e0669a] transition-[height] duration-300" style={{ height: height(s.data?.spending ?? 0) }} />
+                <span className="w-2/5 max-w-4 origin-bottom animate-grow-y rounded-t-md bg-plum transition-[height] duration-300" style={{ height: height(s.data?.income ?? 0) }} />
+                <span className="w-2/5 max-w-4 origin-bottom animate-grow-y rounded-t-md bg-[#e0669a] transition-[height] duration-300" style={{ height: height(s.data?.spending ?? 0) }} />
               </span>
               <span className="block py-1 text-xs">{monthName(s.key, 'narrow')}</span>
             </button>
@@ -137,7 +141,7 @@ export default function Dashboard({ profile }: { profile: Profile }) {
                       <span>{money(c.amount)}</span>
                     </div>
                     <div className="mt-1 h-2 rounded-full bg-blush">
-                      <div className={`h-2 rounded-full transition-[width] duration-300 ${colour}`} style={{ width: `${Math.max(share, 1)}%` }} />
+                      <div className={`h-2 origin-left animate-grow-x rounded-full transition-[width] duration-300 ${colour}`} style={{ width: `${Math.max(share, 1)}%` }} />
                     </div>
                   </li>
                 )

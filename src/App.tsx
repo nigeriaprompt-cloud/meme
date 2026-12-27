@@ -57,14 +57,16 @@ export default function App() {
   return (
     <div className="min-h-dvh md:pl-60 print:pl-0">
       <nav aria-label="Main"
-        className="print:hidden fixed inset-x-0 bottom-0 z-10 border-t border-lilac bg-white pb-[env(safe-area-inset-bottom)] md:inset-y-0 md:right-auto md:w-60 md:border-r md:border-t-0 md:p-4">
+        className="print:hidden fixed inset-x-0 bottom-0 z-10 border-t border-lilac bg-white/95 backdrop-blur pb-[env(safe-area-inset-bottom)] md:inset-y-0 md:right-auto md:w-60 md:border-r md:border-t-0 md:p-4">
         <p className="mb-8 hidden px-3 text-2xl font-extrabold text-plum md:block">MEME</p>
         <ul className="flex md:flex-col md:gap-1">
           {pages.map((p) => (
             <li key={p.id} className="min-w-0 flex-1 md:flex-none">
               <a href={`#${p.id}`} aria-current={p.id === page.id ? 'page' : undefined}
-                className="flex flex-col items-center gap-1 rounded-xl px-1 py-2 text-[11px] font-medium text-ink/70 transition-colors duration-200 hover:text-plum aria-[current=page]:text-plum md:flex-row md:gap-3 md:px-3 md:py-3 md:text-base md:aria-[current=page]:bg-lilac">
-                <Icon d={p.icon} />
+                className="group flex flex-col items-center gap-1 rounded-xl px-1 py-2 text-[11px] font-medium text-ink/70 transition-colors duration-200 hover:text-plum aria-[current=page]:text-plum md:flex-row md:gap-3 md:px-3 md:py-3 md:text-base md:aria-[current=page]:bg-lilac">
+                <span className="rounded-full px-4 py-0.5 transition-colors duration-300 group-aria-[current=page]:bg-lilac md:p-0">
+                  <Icon d={p.icon} />
+                </span>
                 <span>{p.label}</span>
               </a>
             </li>
@@ -72,9 +74,11 @@ export default function App() {
         </ul>
       </nav>
 
-      <main key={page.id} className="mx-auto max-w-3xl animate-rise px-4 pt-6 pb-28 md:px-8 md:pt-10 print:max-w-none print:animate-none print:p-0">
-        <p className="font-extrabold text-plum md:hidden print:block">MEME</p>
-        <h1 className="mt-2 text-2xl font-bold print:hidden">{reportYear ? 'Annual report' : whatIfYear ? 'What if?' : page.title}</h1>
+      <main key={page.id} className="mx-auto max-w-3xl px-4 pt-6 pb-28 md:px-8 md:pt-10 print:max-w-none print:p-0">
+        <p className="flex items-center gap-2 font-display text-lg font-bold tracking-[0.2em] text-plum md:hidden print:flex">
+          <img src="/icon.svg" alt="" className="size-7 rounded-lg" />MEME
+        </p>
+        <h1 className="mt-3 text-3xl font-bold print:hidden">{reportYear ? 'Annual report' : whatIfYear ? 'What if?' : page.title}</h1>
         {data?.active && !reportYear && (
           <a href="#more" className="mt-2 inline-block max-w-full truncate rounded-full bg-lilac px-3 py-1 text-sm font-medium text-plum">
             {data.active.name} · {data.active.mode === 'personal' ? 'Personal' : 'Business'} · {data.active.currency}

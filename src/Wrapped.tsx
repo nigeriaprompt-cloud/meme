@@ -4,7 +4,7 @@ import type { Profile } from './db'
 import { useEntries } from './useEntries'
 import { wrappedSlides } from './wrapped'
 
-const backgrounds = ['bg-plum', 'bg-rose', 'bg-ink']
+const backgrounds = ['from-plum to-[#3f1656]', 'from-[#b02f60] to-[#6d1f4a]', 'from-[#4a2458] to-ink']
 
 export default function Wrapped({ profile, year }: { profile: Profile; year: number }) {
   const all = useEntries(profile)
@@ -29,10 +29,14 @@ export default function Wrapped({ profile, year }: { profile: Profile; year: num
 
   const button = 'rounded-xl px-5 py-3 font-semibold disabled:opacity-40'
   return (
-    <main className={`flex min-h-dvh flex-col px-5 pt-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-white transition-colors duration-300 ${backgrounds[index % backgrounds.length]}`}>
+    <main className={`flex min-h-dvh flex-col px-5 pt-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-white bg-linear-to-b ${backgrounds[index % backgrounds.length]}`}>
       <div className="mx-auto flex w-full max-w-md flex-1 flex-col">
         <div aria-hidden="true" className="flex gap-1">
-          {slides.map((s, i) => <span key={s.id} className={`h-1 flex-1 rounded-full ${i <= index ? 'bg-white' : 'bg-white/30'}`} />)}
+          {slides.map((s, i) => (
+            <span key={s.id} className="h-1 flex-1 overflow-hidden rounded-full bg-white/30">
+              {i <= index && <span className={`block h-full origin-left bg-white ${i === index ? 'animate-grow-x' : ''}`} />}
+            </span>
+          ))}
         </div>
         <a href="#home" className="self-end py-3 text-sm font-medium underline">Close</a>
         {!all ? (
@@ -43,7 +47,7 @@ export default function Wrapped({ profile, year }: { profile: Profile; year: num
           <>
             <div key={slide.id} aria-live="polite" className="flex flex-1 flex-col justify-center text-center">
               <p className="animate-rise text-lg">{slide.label}</p>
-              <p className="mt-4 animate-rise text-4xl font-extrabold break-words [animation-delay:100ms]">{slide.big}</p>
+              <p className="mt-4 animate-rise font-display text-5xl font-bold break-words [animation-delay:100ms]">{slide.big}</p>
               <p className="mt-4 animate-rise [animation-delay:200ms]">{slide.note}</p>
               {last && <a href={`#report-${year}`} className="mx-auto mt-6 animate-rise rounded-xl bg-white px-5 py-3 font-semibold text-plum">Open the annual report</a>}
             </div>

@@ -8,16 +8,55 @@
   --color-ink: #2a1b2e;
   --color-money-in: #17795e;
   --color-money-out: #b4434e;
-  --animate-rise: rise 250ms ease-out both;
-  @keyframes rise { from { opacity: 0; transform: translateY(8px); } }
+  /* System serif: a classic look with nothing to download. */
+  --font-display: ui-serif, "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "Noto Serif", serif;
+  --ease-soft: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --animate-rise: rise 300ms var(--ease-soft) both;
+  --animate-grow-x: grow-x 600ms var(--ease-soft) both;
+  --animate-grow-y: grow-y 600ms var(--ease-soft) both;
+  --animate-ring: ring 800ms var(--ease-soft) both;
+  @keyframes rise { from { opacity: 0; transform: translateY(10px); } }
+  @keyframes grow-x { from { transform: scaleX(0); } }
+  @keyframes grow-y { from { transform: scaleY(0); } }
+  @keyframes ring { from { stroke-dasharray: 0 100; } }
 }
 
-body { background: var(--color-blush); color: var(--color-ink); }
+body {
+  background: radial-gradient(120% 40% at 50% 0%, #f4e9fa 0%, transparent 100%) no-repeat, var(--color-blush);
+  color: var(--color-ink);
+  font-variant-numeric: tabular-nums;
+  -webkit-tap-highlight-color: transparent;
+}
+
+@layer base {
+  h1, h2 { font-family: var(--font-display); letter-spacing: -0.01em; }
+}
+
+/* Cards: a hairline edge and a soft, deep shadow. */
+.rounded-3xl.bg-white {
+  border-color: rgb(109 46 140 / 0.1);
+  box-shadow: 0 1px 2px rgb(42 27 46 / 0.04), 0 10px 28px -18px rgb(74 29 99 / 0.35);
+}
+
+/* Each block of a screen arrives just after the one above it. */
+main > * { animation: var(--animate-rise); }
+main > :nth-child(3) { animation-delay: 40ms; }
+main > :nth-child(4) { animation-delay: 80ms; }
+main > :nth-child(5) { animation-delay: 120ms; }
+main > :nth-child(6) { animation-delay: 160ms; }
+main > :nth-child(n + 7) { animation-delay: 200ms; }
+
+details[open] > :not(summary) { animation: var(--animate-rise); }
+
+button, a.rounded-xl, a.rounded-2xl { transition: transform 150ms var(--ease-soft), background-color 200ms, color 200ms; }
+button:not(:disabled):active, a.rounded-xl:active, a.rounded-2xl:active { transform: scale(0.97); }
 :focus-visible { outline: 3px solid var(--color-rose); outline-offset: 2px; }
 
 @media print {
   @page { margin: 14mm; }
   body { background: #fff; }
+  main > * { animation: none; }
+  .rounded-3xl.bg-white { box-shadow: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {

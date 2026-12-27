@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react'
 import { pages } from './pages'
+import ProfileForm from './ProfileForm'
+import Settings from './Settings'
+import { useProfiles } from './useProfiles'
 
 function usePage() {
   const [hash, setHash] = useState(location.hash)
@@ -22,6 +25,7 @@ function Icon({ d }: { d: string }) {
 
 export default function App() {
   const page = usePage()
+  const data = useProfiles()
   useEffect(() => {
     document.title = `${page.label} · MEME`
   }, [page])
@@ -47,13 +51,34 @@ export default function App() {
       <main key={page.id} className="mx-auto max-w-3xl animate-rise px-4 pt-6 pb-28 md:px-8 md:pt-10">
         <p className="font-extrabold text-plum md:hidden">MEME</p>
         <h1 className="mt-2 text-2xl font-bold">{page.title}</h1>
-        <section className="mt-6 rounded-3xl border border-lilac bg-white px-6 py-12 text-center shadow-sm">
-          <div className="mx-auto flex size-16 items-center justify-center rounded-full bg-lilac text-plum">
-            <Icon d={page.icon} />
-          </div>
-          <h2 className="mt-4 text-lg font-semibold">{page.emptyTitle}</h2>
-          <p className="mx-auto mt-2 max-w-sm text-ink/70">{page.emptyText}</p>
-        </section>
+        {data?.active && (
+          <a href="#more" className="mt-2 inline-block max-w-full truncate rounded-full bg-lilac px-3 py-1 text-sm font-medium text-plum">
+            {data.active.name} · {data.active.mode === 'personal' ? 'Personal' : 'Business'} · {data.active.currency}
+          </a>
+        )}
+        {!data ? (
+          <p role="status" className="mt-10 text-center text-ink/70">Loading…</p>
+        ) : data.failed ? (
+          <p role="alert" className="mt-6 text-money-out">
+            MEME cannot open storage in this browser. Try turning off private browsing, then reload.
+          </p>
+        ) : page.id === 'more' ? (
+          <Settings profiles={data.profiles} active={data.active} />
+        ) : page.id === 'home' && !data.active ? (
+          <section className="mt-6 rounded-3xl border border-lilac bg-white p-5 shadow-sm">
+            <h2 className="text-lg font-semibold">Create your first profile</h2>
+            <p className="mt-1 mb-4 text-ink/70">It stays on this device. No sign-up needed.</p>
+            <ProfileForm />
+          </section>
+        ) : (
+          <section className="mt-6 rounded-3xl border border-lilac bg-white px-6 py-12 text-center shadow-sm">
+            <div className="mx-auto flex size-16 items-center justify-center rounded-full bg-lilac text-plum">
+              <Icon d={page.icon} />
+            </div>
+            <h2 className="mt-4 text-lg font-semibold">{page.emptyTitle}</h2>
+            <p className="mx-auto mt-2 max-w-sm text-ink/70">{page.emptyText}</p>
+          </section>
+        )}
       </main>
     </div>
   )

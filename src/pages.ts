@@ -25,8 +25,8 @@ export const pages = [
   },
   {
     id: 'more', label: 'More', title: 'More',
-    emptyTitle: 'Settings are coming soon',
-    emptyText: 'Profiles, currency, passcode and data deletion will live here.',
+    emptyTitle: 'Settings',
+    emptyText: 'Profiles and your data.',
     icon: 'M5 12h.01M12 12h.01M19 12h.01',
   },
 ] as const

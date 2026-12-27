@@ -3,7 +3,7 @@
 Financial analysis and decision support for individuals and businesses.
 Upload a year of transactions (Excel or CSV) and get clear analysis and advice.
 
-**Status:** step 1 done (app shell).
+**Status:** step 2 done (app shell and profiles).
 
 Run locally: `npm install`, then `npm run dev`.
 

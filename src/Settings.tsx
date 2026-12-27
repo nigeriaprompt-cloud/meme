@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { currencies, deleteAllData, deleteProfile, switchProfile, type Profile } from './db'
 import ProfileForm from './ProfileForm'
+import Security from './Security'
 
 const card = 'mt-6 rounded-3xl border border-lilac bg-white p-5 shadow-sm'
 
@@ -58,6 +59,7 @@ export default function Settings({ profiles, active }: { profiles: Profile[]; ac
           </button>
         )}
       </section>
+      <Security />
       <section className={card}>
         <h2 className="text-lg font-semibold">Your data</h2>
         <p className="mt-1 text-ink/70">Everything is stored only in this browser. Clearing browser data removes it.</p>

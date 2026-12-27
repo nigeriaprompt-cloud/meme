@@ -19,5 +19,8 @@
   category bars. Chart colours plum and #e0669a passed a colour-blind check.
 - 2026-12-27: step 8 done: annual report at #report-YEAR (src/Report.tsx), PDF through the browser's
   print dialog. Computed live, so the planned reports table is not needed.
+- 2026-12-27: step 9 done, Phase 1 complete: app-wide passcode (AES-256-GCM, PBKDF2; src/vault.ts),
+  5 minute auto-lock, encrypted .meme backups. Data rows are encrypted when the passcode is on, so
+  read and write them ONLY through src/db.ts functions. The passcode is app-wide, not per profile.
 
-**Next step:** 9
+**Next step:** 10

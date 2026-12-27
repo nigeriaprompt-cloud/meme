@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useState, type ChangeEvent } from 'react'
-import { db, deleteImport, saveImport, type Profile } from './db'
+import { deleteImport, readImports, readTransactions, saveImport, type Profile } from './db'
 import { detectMapping, mappingError, parseRows, type AmountMode, type Cell, type DateOrder, type Mapping } from './import/parse'
 import { readRows } from './import/readFile'
 import { fileWarnings, findDuplicates } from './import/validate'
@@ -19,8 +19,8 @@ export default function Upload({ profile }: { profile: Profile }) {
   const [done, setDone] = useState('')
   // Duplicate rows whose default choice the user has flipped.
   const [flipped, setFlipped] = useState(new Set<number>())
-  const saved = useLiveQuery(() => db.transactions.where('profileId').equals(profile.id).toArray(), [profile.id])
-  const imports = useLiveQuery(() => db.imports.where('profileId').equals(profile.id).toArray(), [profile.id])
+  const saved = useLiveQuery(() => readTransactions(profile.id), [profile.id])
+  const imports = useLiveQuery(() => readImports(profile.id), [profile.id])
 
   const money = (minor: number) =>
     new Intl.NumberFormat('en-NG', { style: 'currency', currency: profile.currency }).format(minor / 100)

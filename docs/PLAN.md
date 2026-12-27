@@ -24,7 +24,7 @@ What this changes from the requirements:
 ## Stack
 - Vite, React, TypeScript
 - Tailwind CSS
-- Dexie (IndexedDB), Web Crypto for encryption
+- Dexie (IndexedDB); AES-GCM from @noble/ciphers, key derived with Web Crypto PBKDF2
 - Papa Parse for CSV; read-excel-file for .xlsx (first sheet), both loaded only when needed
 - Small hand-built SVG charts, CSS transitions for motion
 - Vitest for tests

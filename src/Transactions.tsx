@@ -1,7 +1,7 @@
-import { useLiveQuery } from 'dexie-react-hooks'
 import { useMemo, useState } from 'react'
-import { categories, categorise, payeeKey } from './categories'
-import { db, setCategory, type Profile } from './db'
+import { categories, payeeKey } from './categories'
+import { setCategory, type Profile } from './db'
+import { useEntries } from './useEntries'
 
 const PAGE = 50
 const field = 'w-full rounded-xl border border-ink/20 bg-white px-3 py-2'
@@ -9,10 +9,7 @@ const monthName = (ym: string) =>
   new Date(`${ym}-01T00:00:00Z`).toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' })
 
 export default function Transactions({ profile }: { profile: Profile }) {
-  const stored = useLiveQuery(async () => ({
-    rows: await db.transactions.where('profileId').equals(profile.id).toArray(),
-    rules: await db.rules.where('profileId').equals(profile.id).toArray(),
-  }), [profile.id])
+  const entries = useEntries(profile)
   const [search, setSearch] = useState('')
   const [month, setMonth] = useState('')
   const [category, setFilter] = useState('')
@@ -23,11 +20,11 @@ export default function Transactions({ profile }: { profile: Profile }) {
   const [error, setError] = useState('')
 
   const all = useMemo(
-    () => (stored ? categorise(profile.mode, stored.rows, stored.rules).sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id) : []),
-    [stored, profile.mode],
+    () => [...(entries ?? [])].sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id),
+    [entries],
   )
 
-  if (!stored) return <p role="status" className="mt-10 text-center text-ink/70">Loading…</p>
+  if (!entries) return <p role="status" className="mt-10 text-center text-ink/70">Loading…</p>
   if (!all.length) {
     return (
       <section className="mt-6 rounded-3xl border border-lilac bg-white px-6 py-12 text-center">

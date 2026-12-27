@@ -19,7 +19,7 @@ Start a new account with: "Read CLAUDE.md and docs/PROGRESS.md, then tell me the
 11. Do step 11 only: recommendations showing finding, evidence, why it matters, action and estimated impact.
 12. Do step 12 only: year-over-year comparison.
 13. Do step 13 only: transparent health score and financial personality.
-14. Do step 14 only: optional AI investigation through a Vercel function. First explain the cost and what data is sent, and wait for my approval.
+14. Do step 14 only: quick question buttons (such as "Where did my money go in March?") answered by code, with the supporting transactions. No external AI.
 
 ## Phase 3
 15. Do step 15 only: MEME Wrapped with animated story slides.

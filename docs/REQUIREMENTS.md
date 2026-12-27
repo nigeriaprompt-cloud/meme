@@ -57,3 +57,4 @@ Inspect the repository first, produce a technical plan and database schema, buil
 - Modern, tasteful motion design that loads fast.
 - No Supabase. Only GitHub and Vercel.
 - Build step by step, never all at once.
+- No external or paid AI. "AI-powered" features are built as smart code on the device.

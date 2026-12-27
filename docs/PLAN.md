@@ -9,9 +9,17 @@ What this changes from the requirements:
   There are no online logins and no sync between devices.
 - A forgotten passcode cannot be recovered.
 - Users can export an encrypted backup and import it on another device.
-- AI (Phase 2) needs a Vercel serverless function and a paid AI API key kept in
-  Vercel environment variables. Only summarised figures are sent, only after consent,
-  and the endpoint must be rate limited. The app works fully without AI.
+- No external or paid AI. All intelligence is code running on the device (see below).
+
+## Intelligence (code only)
+- Categorise transactions and remember user corrections.
+- Find leaks: subscriptions, repeat charges, bank charges, possible duplicates,
+  price increases, unusual spending.
+- Compare months and years; health score and financial personality.
+- Advice with finding, evidence, why it matters, action and estimated impact,
+  using only the user's real figures. Say when there is not enough data.
+- "Investigation" means set question buttons answered by code.
+- Do not add an AI service unless the owner asks for it.
 
 ## Stack
 - Vite, React, TypeScript

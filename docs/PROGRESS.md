@@ -29,4 +29,7 @@
   (src/leaks.ts). Impact is left empty when it cannot be calculated; impacts overlap, so never total
   them. npm test and the build were not run (packages could not be installed); run both.
 
-**Next step:** 12
+- 2026-12-27: step 13 done: health score and personality (src/health.ts, weights and targets at the
+  top), shown on Insights. Step 12 was skipped at the owner's request. Tests not run via npm.
+
+**Next step:** 14 (step 12, year-over-year comparison, is still to do)

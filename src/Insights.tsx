@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { inYear, years } from './calc'
 import type { Profile } from './db'
+import HealthCard from './Health'
 import { findLeaks, type Finding } from './leaks'
 import { useEntries } from './useEntries'
 
@@ -39,6 +40,7 @@ export default function Insights({ profile }: { profile: Profile }) {
       <select aria-label="Year" className="mt-4 block rounded-xl border border-ink/20 bg-white px-3 py-2" value={year} onChange={(e) => setYear(+e.target.value)}>
         {available.map((y) => <option key={y}>{y}</option>)}
       </select>
+      <HealthCard mode={profile.mode} entries={inYear(all, year)} />
       <p role="status" className="mt-3 text-sm text-ink/70">
         {found.length} {found.length === 1 ? 'finding' : 'findings'}. These are things to check, not proof of a problem.
       </p>

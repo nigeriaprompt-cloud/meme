@@ -119,11 +119,27 @@ export default function Dashboard({ profile }: { profile: Profile }) {
                 <span className="w-2/5 max-w-4 origin-bottom animate-grow-y rounded-t-md bg-plum transition-[height] duration-300" style={{ height: height(s.data?.income ?? 0) }} />
                 <span className="w-2/5 max-w-4 origin-bottom animate-grow-y rounded-t-md bg-[#e0669a] transition-[height] duration-300" style={{ height: height(s.data?.spending ?? 0) }} />
               </span>
-              <span className="block py-1 text-xs">{monthName(s.key, 'narrow')}</span>
+              <span className="block py-1 text-[11px]">{monthName(s.key, 'short')}</span>
             </button>
           ))}
         </div>
         <p className="mt-1 text-sm text-ink/70">Tap a month to see its figures. Faded months have no data.</p>
+        <h3 className="mt-4 font-semibold">Figures for each month</h3>
+        <ul className="mt-1 divide-y divide-lilac">
+          {months.filter((m) => m.count > 0).map((m) => (
+            <li key={m.month} className="py-2 text-sm">
+              <p className="font-medium">{monthName(m.month, 'long')}</p>
+              <dl className="mt-1 space-y-0.5">
+                {([['Money in', m.income], [spendWord, m.spending], [m.surplus < 0 ? 'Shortfall' : 'Left over', Math.abs(m.surplus)]] as const).map(([label, v]) => (
+                  <div key={label} className="flex justify-between gap-3">
+                    <dt className="text-ink/70">{label}</dt>
+                    <dd>{money(v)}</dd>
+                  </div>
+                ))}
+              </dl>
+            </li>
+          ))}
+        </ul>
       </section>
 
       {([['out', business ? 'Where expenses went' : 'Where your money went', t.spending, 'bg-[#e0669a]'],

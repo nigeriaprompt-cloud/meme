@@ -1,9 +1,7 @@
+import { formatDate, formatMonth } from './dates'
 import { useState } from 'react'
 import type { Txn } from './leaks'
 import { answer, questions, type QuestionId } from './questions'
-
-const monthName = (month: string) =>
-  new Date(`${month}-01T00:00:00Z`).toLocaleString('en-NG', { month: 'long', year: 'numeric', timeZone: 'UTC' })
 
 export default function Ask({ entries, year, money }: { entries: Txn[]; year: number; money: (minor: number) => string }) {
   const [asked, setAsked] = useState<QuestionId>()
@@ -13,7 +11,7 @@ export default function Ask({ entries, year, money }: { entries: Txn[]; year: nu
   const result = asked && answer(
     asked,
     month ? entries.filter((e) => e.date.startsWith(month)) : entries,
-    month ? monthName(month) : String(year),
+    month ? formatMonth(month) : String(year),
     money,
   )
 
@@ -22,7 +20,7 @@ export default function Ask({ entries, year, money }: { entries: Txn[]; year: nu
       <h2 className="font-semibold">Ask about your money</h2>
       <select aria-label="Period" className="mt-2 block rounded-xl border border-ink/20 bg-white px-3 py-2 text-sm" value={month} onChange={(e) => setPeriod(e.target.value)}>
         <option value="">All of {year}</option>
-        {months.map((m) => <option key={m} value={m}>{monthName(m)}</option>)}
+        {months.map((m) => <option key={m} value={m}>{formatMonth(m)}</option>)}
       </select>
       <div className="mt-3 flex flex-wrap gap-2">
         {questions.map((q) => (
@@ -45,7 +43,7 @@ export default function Ask({ entries, year, money }: { entries: Txn[]; year: nu
                 <ul className="mt-1 divide-y divide-lilac">
                   {result.evidence.map((e) => (
                     <li key={e.id} className="flex justify-between gap-3 py-1">
-                      <span className="min-w-0 break-words">{e.date} · {e.description}</span>
+                      <span className="min-w-0 break-words">{formatDate(e.date)} · {e.description}</span>
                       <span>{money(e.amountMinor)}</span>
                     </li>
                   ))}

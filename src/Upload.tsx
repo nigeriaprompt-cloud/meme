@@ -1,3 +1,4 @@
+import { formatDate } from './dates'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useState, type ChangeEvent } from 'react'
 import { deleteImport, readImports, readTransactions, saveImport, type Profile } from './db'
@@ -197,7 +198,7 @@ export default function Upload({ profile }: { profile: Profile }) {
                             <span className="min-w-0 flex-1">
                               <span className="block break-words">{r.description}</span>
                               <span className="block text-ink/70">
-                                {r.date} · {duplicates![i] === 'saved' ? 'already saved' : 'repeated in file'}
+                                {formatDate(r.date)} · {duplicates![i] === 'saved' ? 'already saved' : 'repeated in file'}
                               </span>
                             </span>
                             <span>{r.direction === 'in' ? '+' : '−'}{money(r.amountMinor)}</span>
@@ -214,7 +215,7 @@ export default function Upload({ profile }: { profile: Profile }) {
                   <li key={i} className="flex items-center gap-3 py-2 text-sm">
                     <div className="min-w-0 flex-1">
                       <p className="truncate">{r.description}</p>
-                      <p className="text-ink/70">{r.date}</p>
+                      <p className="text-ink/70">{formatDate(r.date)}</p>
                     </div>
                     <span className={r.direction === 'in' ? 'font-medium text-money-in' : 'font-medium text-money-out'}>
                       {r.direction === 'in' ? '+' : '−'}{money(r.amountMinor)}

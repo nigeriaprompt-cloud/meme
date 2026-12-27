@@ -47,4 +47,7 @@
   All passed, including steps 11 to 17. Check that run after each push. Not yet checked by eye or
   with a screen reader.
 
+- 2026-12-27: design refresh (owner request): figure-first Home, serif headings (system fonts),
+  soft cards, health ring, CSS-only motion (src/index.css). No new packages.
+
 **Next step:** 12 (year-over-year comparison), then 16 (shareable cards); both were skipped.

@@ -42,4 +42,9 @@
   src/WhatIf.tsx), opened from Home. Step 16 was skipped at the owner's request. npm test and the
   build not yet run.
 
-**Next step:** 18 (steps 12, year comparison, and 16, shareable cards, are still to do)
+- 2026-12-27: step 18 done. GitHub Actions (.github/workflows/check.yml) now runs tests, the build
+  and scripts/check-screens.mjs (phone-size layout, accessibility, outside requests) on every push.
+  All passed, including steps 11 to 17. Check that run after each push. Not yet checked by eye or
+  with a screen reader.
+
+**Next step:** 12 (year-over-year comparison), then 16 (shareable cards); both were skipped.

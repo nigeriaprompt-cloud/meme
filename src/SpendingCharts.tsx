@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { formatDate, formatMonth } from './dates'
 import { dayPeople, habits, people, type Activity } from './people'
 
@@ -10,8 +11,9 @@ const initials = (name: string) => name.split(' ').slice(0, 2).map((w) => w[0]).
 const times = (n: number) => `${n} ${n === 1 ? 'time' : 'times'}`
 const clock = (h: number) => `${h % 12 || 12}${h < 12 ? 'am' : 'pm'}`
 
-export function Calendar({ entries, month, months, onMonth, day, onDay, money }: {
-  entries: Activity[] // payments only
+export function Calendar({ direction, entries, month, months, onMonth, day, onDay, money }: {
+  direction: 'in' | 'out'
+  entries: Activity[] // payments in that direction only
   month: string
   months: string[]
   onMonth: (m: string) => void
@@ -28,12 +30,12 @@ export function Calendar({ entries, month, months, onMonth, day, onDay, money }:
   const blank = new Date(Date.UTC(y, m - 1, 1)).getUTCDay()
   const length = new Date(Date.UTC(y, m, 0)).getUTCDate()
   const at = months.indexOf(month)
-  const list = day.startsWith(month) ? dayPeople(entries, day) : []
+  const list = day.startsWith(month) ? dayPeople(entries, day, direction) : []
   const arrow = 'size-9 rounded-full bg-lilac font-bold text-plum disabled:opacity-40'
 
   return (
     <section className={`${card} max-sm:px-3`}>
-      <h2 className="text-lg font-semibold">Who you paid, day by day</h2>
+      <h2 className="text-lg font-semibold">{direction === 'in' ? 'Who paid you, day by day' : 'Who you paid, day by day'}</h2>
       <div className="mt-2 flex items-center justify-between">
         <button type="button" aria-label="Previous month" className={arrow} disabled={at <= 0} onClick={() => onMonth(months[at - 1])}>‹</button>
         <p className="font-medium">{formatMonth(month)}</p>
@@ -47,7 +49,7 @@ export function Calendar({ entries, month, months, onMonth, day, onDay, money }:
           const total = totals.get(date) ?? 0
           return (
             <button key={date} type="button" disabled={!total} aria-pressed={day === date} onClick={() => onDay(date)}
-              aria-label={`${i + 1}: ${formatDate(date)}, ${total ? money(total) : 'nothing sent'}`}
+              aria-label={`${i + 1}: ${formatDate(date)}, ${total ? money(total) : 'nothing'}`}
               className={`aspect-square rounded-lg font-medium aria-pressed:outline-3 aria-pressed:outline-rose ${SHADES[shade(total)]}`}>
               {i + 1}
             </button>
@@ -83,14 +85,23 @@ export function Calendar({ entries, month, months, onMonth, day, onDay, money }:
   )
 }
 
-export function Recipients({ entries, period, money }: { entries: Activity[]; period: string; money: Money }) {
-  const list = people(entries, 'out').sort((a, b) => b.total - a.total)
-  const max = list[0]?.total ?? 1
+export function Recipients({ direction, entries, period, money }: { direction: 'in' | 'out'; entries: Activity[]; period: string; money: Money }) {
+  const [order, setOrder] = useState<'total' | 'times'>('total')
+  const list = people(entries, direction).sort((a, b) => b[order] - a[order] || b.total - a.total)
+  const max = Math.max(1, ...list.map((p) => p.total))
   const owners = entries.flatMap((e) => ('owner' in e && typeof e.owner === 'string' ? [e.owner] : []))
   const isOwnName = (name: string) => owners.some((o) => name.toLowerCase().split(' ').filter((w) => o.split(' ').includes(w)).length >= 2)
   return (
     <section className={card}>
-      <h2 className="text-lg font-semibold">Where most of it goes, {period}</h2>
+      <h2 className="text-lg font-semibold">{direction === 'in' ? 'Who sends you the most' : 'Where most of it goes'}, {period}</h2>
+      <div className="mt-2 flex gap-2">
+        {([['total', 'Most money'], ['times', 'Most times']] as const).map(([value, label]) => (
+          <button key={value} type="button" aria-pressed={order === value} onClick={() => setOrder(value)}
+            className="rounded-full bg-lilac px-3 py-1.5 text-sm font-medium text-plum aria-pressed:bg-plum aria-pressed:text-white">
+            {label}
+          </button>
+        ))}
+      </div>
       <ol className="mt-3 space-y-4">
         {list.slice(0, 7).map((p, i) => (
           <li key={p.name} className="flex gap-3">
@@ -112,13 +123,13 @@ export function Recipients({ entries, period, money }: { entries: Activity[]; pe
           </li>
         ))}
       </ol>
-      <a href="#insights" className="mt-3 inline-block py-2 text-sm font-medium text-plum underline">See everyone you paid</a>
+      <a href="#insights" className="mt-3 inline-block py-2 text-sm font-medium text-plum underline">{direction === 'in' ? 'See everyone who paid you' : 'See everyone you paid'}</a>
     </section>
   )
 }
 
 /** A 24-hour dial: the longer the petal, the more payments in that hour. */
-export function Clock({ entries }: { entries: Activity[] }) {
+export function Clock({ entries, title }: { entries: Activity[]; title: string }) {
   const h = habits(entries)
   const hours = Array.from({ length: 24 }, (_, i) => entries.filter((e) => e.time && Number(e.time.slice(0, 2)) === i).length)
   const max = Math.max(...hours)
@@ -132,7 +143,7 @@ export function Clock({ entries }: { entries: Activity[] }) {
   }
   return (
     <section className={card}>
-      <h2 className="text-lg font-semibold">When you send money</h2>
+      <h2 className="text-lg font-semibold">{title}</h2>
       <svg viewBox="0 0 200 200" role="img" aria-label={`Payments by hour of day. Busiest around ${clock(peak)}, with ${max} payments.`} className="mx-auto mt-2 w-full max-w-72">
         {[46, 64, 82].map((r) => <circle key={r} cx="100" cy="100" r={r} fill="none" className="stroke-lilac" />)}
         {hours.map((n, i) => n > 0 && (

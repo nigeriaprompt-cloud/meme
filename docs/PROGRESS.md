@@ -88,4 +88,8 @@
   account and statement-check sections from Home; added a daily calendar of who was paid, top
   recipients, an hour dial and weekday bars (src/SpendingCharts.tsx). Reconciliation still runs.
 
-**Next step:** 12 (year-over-year comparison), then 16 (shareable cards); both were skipped.
+- 2026-12-27: business Home has Revenue and Spending views (growth, top payers, calendar), and both
+  modes have shareable milestones (src/growth.ts, src/shareCard.ts). Amounts and name are hidden in
+  shared pictures unless ticked. This covers step 16.
+
+**Next step:** 12 (year-over-year comparison); it was skipped.

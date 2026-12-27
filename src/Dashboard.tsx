@@ -2,6 +2,9 @@ import { useEffect, useState } from 'react'
 import { inYear, years } from './calc'
 import type { Profile } from './db'
 import { formatMonth } from './dates'
+import { milestones, revenue, revenueByMonth } from './growth'
+import Milestones from './Milestones'
+import { Concentration, Growth } from './Revenue'
 import { charges, people, sent } from './people'
 import { Calendar, card, Clock, Recipients, Weekdays } from './SpendingCharts'
 import { useEntries } from './useEntries'
@@ -12,6 +15,7 @@ export default function Dashboard({ profile, onYear }: { profile: Profile; onYea
   const [month, setMonth] = useState('')
   const [pickedMonth, setCalendarMonth] = useState('')
   const [pickedDay, setDay] = useState('')
+  const [tab, setTab] = useState<'in' | 'out'>('in')
   // The page heading shows the year on screen.
   const inView = pickedYear && all && years(all).includes(pickedYear) ? pickedYear : all && years(all)[0]
   useEffect(() => onYear(inView), [inView, onYear])
@@ -32,11 +36,15 @@ export default function Dashboard({ profile, onYear }: { profile: Profile; onYea
   const available = years(all)
   const year = pickedYear && available.includes(pickedYear) ? pickedYear : available[0]
   const yearRows = inYear(all, year)
-  const yearPaid = sent(yearRows)
+  // A business sees revenue first; a personal profile is about spending.
+  const business = profile.mode === 'business'
+  const flow = business ? tab : 'out'
+  const pick = flow === 'in' ? revenue : sent
+  const yearPaid = pick(yearRows)
   const months = [...new Set(yearPaid.map((e) => e.date.slice(0, 7)))].sort()
   const selected = months.includes(month) ? month : ''
   const rows = selected ? yearRows.filter((r) => r.date.startsWith(selected)) : yearRows
-  const paid = selected ? sent(rows) : yearPaid
+  const paid = selected ? pick(rows) : yearPaid
   const period = selected ? formatMonth(selected) : String(year)
   const total = paid.reduce((s, e) => s + e.amountMinor, 0)
   const days = new Set(paid.map((e) => e.date)).size
@@ -50,8 +58,23 @@ export default function Dashboard({ profile, onYear }: { profile: Profile; onYea
   const fees = charges(rows).total
   const select = 'rounded-xl border border-ink/20 bg-white px-3 py-2'
 
+  const calendar = calendarMonth && (
+    <Calendar direction={flow} entries={yearPaid} month={calendarMonth} months={months} money={money} day={day} onDay={setDay}
+      onMonth={(m) => { setCalendarMonth(m); if (selected) setMonth(m) }} />
+  )
+
   return (
     <>
+      {business && (
+        <div className="mt-4 flex gap-2">
+          {([['in', 'Revenue'], ['out', 'Spending']] as const).map(([value, label]) => (
+            <button key={value} type="button" aria-pressed={tab === value} onClick={() => { setTab(value); setDay('') }}
+              className="flex-1 rounded-xl border border-plum py-2 font-semibold text-plum aria-pressed:bg-plum aria-pressed:text-white">
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
       <div className="mt-4 flex gap-2">
         <select aria-label="Year" className={select} value={year} onChange={(e) => { setYear(+e.target.value); setMonth('') }}>
           {available.map((y) => <option key={y}>{y}</option>)}
@@ -63,29 +86,40 @@ export default function Dashboard({ profile, onYear }: { profile: Profile; onYea
       </div>
 
       <section aria-live="polite" className="mt-4 rounded-3xl bg-linear-to-br from-plum to-[#3f1656] p-6 text-white shadow-xl shadow-plum/25">
-        <h2 className="text-sm font-medium tracking-wide text-white/80">You sent in {period}</h2>
+        <h2 className="text-sm font-medium tracking-wide text-white/80">{flow === 'in' ? 'Revenue in' : 'You sent in'} {period}</h2>
         <p key={period} className="mt-1 animate-rise text-4xl font-bold break-words">{money(total)}</p>
         <p className="mt-2 text-sm text-white/80">
-          {paid.length} {paid.length === 1 ? 'payment' : 'payments'} to {people(paid, 'out').length} {people(paid, 'out').length === 1 ? 'person or place' : 'people and places'}, on {days} {days === 1 ? 'day' : 'days'}
+          {paid.length} {paid.length === 1 ? 'payment' : 'payments'} to {people(paid, flow).length} {people(paid, flow).length === 1 ? 'person or place' : 'people and places'}, on {days} {days === 1 ? 'day' : 'days'}
         </p>
         <dl className="mt-4 grid grid-cols-2 gap-3">
-          {([['Airtime & data', airtime], ['Bank charges', fees]] as const).map(([label, v]) => (
+          {(flow === 'in'
+            ? [['Average payment', money(paid.length ? Math.round(total / paid.length) : 0)], ['Largest payment', money(Math.max(0, ...paid.map((e) => e.amountMinor)))]]
+            : [['Airtime & data', money(airtime)], ['Bank charges', money(fees)]]
+          ).map(([label, v]) => (
             <div key={label} className="min-w-0 rounded-2xl bg-white/10 p-3">
               <dt className="text-sm text-white/80">{label}</dt>
-              <dd className="text-[15px] font-semibold break-words">{money(v)}</dd>
+              <dd className="text-[15px] font-semibold break-words">{v}</dd>
             </div>
           ))}
         </dl>
       </section>
 
+      <Milestones list={milestones(yearRows, business, year, money)} name={profile.name} />
+      {flow === 'in' && calendarMonth && (
+        <>
+          <Growth months={revenueByMonth(yearRows)} money={money} />
+          <Concentration entries={paid} />
+        </>
+      )}
+
       {calendarMonth ? (
         <>
-          <Calendar entries={yearPaid} month={calendarMonth} months={months} money={money} day={day} onDay={setDay}
-            onMonth={(m) => { setCalendarMonth(m); if (selected) setMonth(m) }} />
-          <Recipients entries={paid} period={period} money={money} />
-          <Clock entries={paid} />
+          {flow === 'out' && calendar}
+          <Recipients direction={flow} entries={paid} period={period} money={money} />
+          {flow === 'in' && calendar}
+          <Clock entries={paid} title={flow === 'in' ? 'When money arrives' : 'When you send money'} />
           <Weekdays entries={paid} money={money} />
-          <section className={card}>
+          {flow === 'out' && <section className={card}>
             <h2 className="text-lg font-semibold">Month by month</h2>
             <ul className="mt-2">
               {monthTotals.map(({ m, total: value }) => (
@@ -100,9 +134,9 @@ export default function Dashboard({ profile, onYear }: { profile: Profile; onYea
                 </li>
               ))}
             </ul>
-          </section>
+          </section>}
         </>
-      ) : <p className={card}>No payments to people or places were found for {year}.</p>}
+      ) : <p className={card}>{flow === 'in' ? 'No revenue was found' : 'No payments to people or places were found'} for {year}.</p>}
 
       <div className="mt-3 grid grid-cols-3 gap-3">
         {([

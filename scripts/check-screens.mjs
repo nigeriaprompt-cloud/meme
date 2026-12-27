@@ -18,6 +18,10 @@ page.on('dialog', (d) => d.accept())
 
 async function check(name) {
   await page.waitForTimeout(400)
+  if (name === 'business revenue') {
+    const text = (await page.screenshot({ type: 'jpeg', quality: 55, fullPage: true })).toString('base64')
+    for (let i = 0; i < text.length; i += 4000) console.log(`SHOT|${name.replaceAll(' ', '_')}|${text.slice(i, i + 4000)}`)
+  }
   const wide = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
   if (wide > 0) problems.push(`${name}: page scrolls sideways by ${wide}px`)
   const small = await page.evaluate(() =>
@@ -158,6 +162,19 @@ try {
   await page.getByRole('button', { name: 'Use' }).click().catch(() => {})
   await importSample('business-2026.xlsx', 'business')
   await screens('business')
+  await go('home')
+  await page.getByText('Revenue growth').waitFor()
+  await page.getByText(/^Who sends you the most/).waitFor()
+  await page.getByRole('button', { name: 'Most times' }).click()
+  await check('business revenue')
+  const download = page.waitForEvent('download')
+  await page.getByRole('button', { name: /^Share: / }).first().click()
+  const picture = await (await download).path()
+  console.log(`milestone picture: ${(await import('node:fs')).statSync(picture).size} bytes`)
+  await page.getByRole('button', { name: 'Spending', exact: true }).click()
+  await page.getByText('Who you paid, day by day').waitFor()
+  await check('business spending')
+  await page.getByRole('button', { name: 'Revenue', exact: true }).click()
   await importSample('opay-style-2026.csv', 'opay')
   await go('insights')
   await check('opay people')

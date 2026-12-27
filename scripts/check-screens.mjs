@@ -102,6 +102,15 @@ try {
   await importSample('personal-2026.csv', 'personal')
   await screens('personal')
 
+  await go('home')
+  await page.getByRole('heading', { level: 1, name: 'Year 2026' }).waitFor()
+  const music = page.getByRole('button', { name: 'Background music' })
+  await music.click()
+  await page.locator('button[aria-label="Background music"][aria-pressed="true"]').waitFor()
+  await check('music playing')
+  await music.click()
+  await page.locator('button[aria-label="Background music"][aria-pressed="false"]').waitFor()
+
   await go('more')
   await page.getByRole('button', { name: 'Add a profile' }).click()
   await createProfile('Sample Shop', 'Business')

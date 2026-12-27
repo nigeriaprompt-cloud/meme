@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { inYear } from './calc'
 import type { Profile } from './db'
+import MusicButton from './MusicButton'
 import { useEntries } from './useEntries'
 import { wrappedSlides } from './wrapped'
 
@@ -38,7 +39,10 @@ export default function Wrapped({ profile, year }: { profile: Profile; year: num
             </span>
           ))}
         </div>
-        <a href="#home" className="self-end py-3 text-sm font-medium underline">Close</a>
+        <div className="flex items-center justify-between py-2">
+          <MusicButton />
+          <a href="#home" className="py-3 text-sm font-medium underline">Close</a>
+        </div>
         {!all ? (
           <p role="status" className="m-auto">Loading…</p>
         ) : !slide ? (

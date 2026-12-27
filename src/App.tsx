@@ -4,6 +4,7 @@ import Background from './Background'
 import Dashboard from './Dashboard'
 import Guest from './Guest'
 import Insights from './Insights'
+import MusicButton from './MusicButton'
 import { db } from './db'
 import { pages } from './pages'
 import ProfileForm from './ProfileForm'
@@ -48,6 +49,7 @@ export default function App() {
   const { page, reportYear, wrappedYear, whatIfYear, security } = usePage()
   const data = useProfiles()
   const activeId = data?.active?.id
+  const [homeYear, setHomeYear] = useState<number>()
   const saved = useLiveQuery(
     () => (activeId ? db.transactions.where('profileId').equals(activeId).count() : 0),
     [activeId],
@@ -61,6 +63,7 @@ export default function App() {
   return (
     <div className="min-h-dvh md:pl-60 print:pl-0">
       <Background />
+      <MusicButton className="fixed top-3 right-3 z-20" />
       <nav aria-label="Main"
         className="print:hidden fixed inset-x-0 bottom-0 z-10 border-t border-lilac bg-white/95 backdrop-blur pb-[env(safe-area-inset-bottom)] md:inset-y-0 md:right-auto md:w-60 md:border-r md:border-t-0 md:p-4">
         <p className="mb-8 hidden px-3 text-2xl font-extrabold text-plum md:block">MEME</p>
@@ -83,7 +86,7 @@ export default function App() {
         <p className="flex items-center gap-2 font-display text-lg font-bold tracking-[0.2em] text-plum md:hidden print:flex">
           <img src="/icon.svg" alt="" className="size-7 rounded-lg" />MEME
         </p>
-        <h1 className="mt-3 text-3xl font-bold print:hidden">{security ? 'Your data is protected' : reportYear ? 'Annual report' : whatIfYear ? 'What if?' : page.title}</h1>
+        <h1 className="mt-3 text-3xl font-bold print:hidden">{security ? 'Your data is protected' : reportYear ? 'Annual report' : whatIfYear ? 'What if?' : page.id === 'home' ? `Year ${homeYear ?? new Date().getFullYear()}` : page.title}</h1>
         {data?.active && !reportYear && !security && (
           <a href="#more" className="mt-2 inline-block max-w-full truncate rounded-full bg-lilac px-3 py-1 text-sm font-medium text-plum">
             {data.active.name} · {data.active.mode === 'personal' ? 'Personal' : 'Business'} · {data.active.currency}
@@ -104,7 +107,7 @@ export default function App() {
         ) : page.id === 'more' ? (
           <Settings profiles={data.profiles} active={data.active} />
         ) : page.id === 'home' && data.active ? (
-          <Dashboard key={data.active.id} profile={data.active} />
+          <Dashboard key={data.active.id} profile={data.active} onYear={setHomeYear} />
         ) : page.id === 'transactions' && data.active ? (
           <Transactions key={data.active.id} profile={data.active} />
         ) : page.id === 'insights' && data.active ? (

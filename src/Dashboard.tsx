@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { byCategory, inYear, monthly, totals, years } from './calc'
 import type { Profile } from './db'
 import { useEntries } from './useEntries'
@@ -7,10 +7,13 @@ const card = 'mt-4 rounded-3xl border border-lilac bg-white p-5 shadow-sm'
 const monthName = (ym: string, month: 'short' | 'long' | 'narrow') =>
   new Date(`${ym}-01T00:00:00Z`).toLocaleDateString('en-GB', { month, timeZone: 'UTC' })
 
-export default function Dashboard({ profile }: { profile: Profile }) {
+export default function Dashboard({ profile, onYear }: { profile: Profile; onYear: (year?: number) => void }) {
   const all = useEntries(profile)
   const [pickedYear, setYear] = useState<number>()
   const [month, setMonth] = useState('')
+  // The page heading shows the year on screen.
+  const inView = pickedYear && all && years(all).includes(pickedYear) ? pickedYear : all && years(all)[0]
+  useEffect(() => onYear(inView), [inView, onYear])
 
   if (!all) return <p role="status" className="mt-10 text-center text-ink/70">Loading…</p>
   if (!all.length) {

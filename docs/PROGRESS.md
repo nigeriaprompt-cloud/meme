@@ -53,4 +53,7 @@
 - 2026-12-27: owner requests on the design branch: CSS 3D background (pause under More), data
   protection page at #security (keep it true to src/vault.ts and src/db.ts), "Continue as guest".
 
+- 2026-12-27: owner requests, live on main: month names everywhere (src/dates.ts), monthly figures
+  on Home, Home heading "Year YYYY", optional music button (src/sound.ts, made in the browser).
+
 **Next step:** 12 (year-over-year comparison), then 16 (shareable cards); both were skipped.

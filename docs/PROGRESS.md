@@ -15,5 +15,7 @@
   stored, so use categorise() everywhere. "Own transfer" must be excluded in step 6.
 - 2026-12-27: step 6 done: calculation engine (src/calc.ts) with tests. Own transfers, savings and
   loans are not income or spending. Refunds and reversals count as money in. No screens yet.
+- 2026-12-27: step 7 done: Home dashboard (src/Dashboard.tsx): year/month view, monthly chart,
+  category bars. Chart colours plum and #e0669a passed a colour-blind check.
 
-**Next step:** 7
+**Next step:** 8

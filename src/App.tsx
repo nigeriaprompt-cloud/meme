@@ -1,5 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useState } from 'react'
+import Dashboard from './Dashboard'
 import { db } from './db'
 import { pages } from './pages'
 import ProfileForm from './ProfileForm'
@@ -73,6 +74,8 @@ export default function App() {
           </p>
         ) : page.id === 'more' ? (
           <Settings profiles={data.profiles} active={data.active} />
+        ) : page.id === 'home' && data.active ? (
+          <Dashboard key={data.active.id} profile={data.active} />
         ) : page.id === 'transactions' && data.active ? (
           <Transactions key={data.active.id} profile={data.active} />
         ) : page.id === 'upload' && data.active ? (
@@ -89,7 +92,7 @@ export default function App() {
               <Icon d={page.icon} />
             </div>
             <h2 className="mt-4 text-lg font-semibold">{saved ? `${saved} transactions saved` : page.emptyTitle}</h2>
-            <p className="mx-auto mt-2 max-w-sm text-ink/70">{saved ? 'They are stored on this device. See them under Transactions. Totals and advice arrive in the next build steps.' : page.emptyText}
+            <p className="mx-auto mt-2 max-w-sm text-ink/70">{saved ? 'They are stored on this device. See them under Transactions. See your totals on Home. Advice arrives in a later build step.' : page.emptyText}
             </p>
           </section>
         )}

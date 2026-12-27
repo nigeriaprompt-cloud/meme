@@ -50,4 +50,7 @@
 - 2026-12-27: design refresh (owner request): figure-first Home, serif headings (system fonts),
   soft cards, health ring, CSS-only motion (src/index.css). No new packages.
 
+- 2026-12-27: owner requests on the design branch: CSS 3D background (pause under More), data
+  protection page at #security (keep it true to src/vault.ts and src/db.ts), "Continue as guest".
+
 **Next step:** 12 (year-over-year comparison), then 16 (shareable cards); both were skipped.

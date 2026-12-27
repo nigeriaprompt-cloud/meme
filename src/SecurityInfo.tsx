@@ -38,7 +38,7 @@ export default function SecurityInfo() {
           </ul>
         </section>
       ))}
-      <a href="#more" className="mt-4 block rounded-xl bg-plum py-3 text-center font-semibold text-white">Set a passcode</a>
+      <a href="#more" className="mt-4 block rounded-xl bg-plum py-3 text-center font-semibold text-white">Passcode settings</a>
     </>
   )
 }

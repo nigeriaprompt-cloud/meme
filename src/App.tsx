@@ -84,7 +84,7 @@ export default function App() {
           <img src="/icon.svg" alt="" className="size-7 rounded-lg" />MEME
         </p>
         <h1 className="mt-3 text-3xl font-bold print:hidden">{security ? 'Your data is protected' : reportYear ? 'Annual report' : whatIfYear ? 'What if?' : page.title}</h1>
-        {data?.active && !reportYear && (
+        {data?.active && !reportYear && !security && (
           <a href="#more" className="mt-2 inline-block max-w-full truncate rounded-full bg-lilac px-3 py-1 text-sm font-medium text-plum">
             {data.active.name} · {data.active.mode === 'personal' ? 'Personal' : 'Business'} · {data.active.currency}
           </a>

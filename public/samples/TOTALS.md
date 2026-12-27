@@ -6,3 +6,6 @@
 | business-2026.xlsx | 84 | 7380000.00 | 5715000.00 |
 
 Personal money out includes 600000.00 of transfers to own savings, to be excluded from spending in step 6.
+
+opay-style-2026.csv: invented 3-month OPay-like statement with OWealth wallet moves, charges and times.
+Money in 300000.00, spending 82530.00 (wallet moves left out).

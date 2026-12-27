@@ -5,9 +5,9 @@ export type Duplicate = 'saved' | 'repeat'
 const key = (r: ParsedRow) =>
   [r.date, r.direction, r.amountMinor, r.description.toLowerCase().replace(/\s+/g, ' ').trim()].join('|')
 
-// Different balances mean two real transactions, even if everything else matches.
+// Different times or balances mean two real transactions, even if everything else matches.
 const sameBalance = (a: ParsedRow, b: ParsedRow) =>
-  a.balanceMinor === undefined || b.balanceMinor === undefined || a.balanceMinor === b.balanceMinor
+  (!a.time || !b.time || a.time === b.time) && (a.balanceMinor === undefined || b.balanceMinor === undefined || a.balanceMinor === b.balanceMinor)
 
 /**
  * Marks each row: 'saved' if it matches an already imported transaction (each saved one

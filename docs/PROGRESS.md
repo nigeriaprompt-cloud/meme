@@ -59,4 +59,10 @@
 - 2026-12-27: owner wants adventure music, on by default (src/theme.ts, src/sound.ts). It starts
   at the first tap (browser rule); turning it off is remembered.
 
+- 2026-12-27: owner's real priority for Insights: people (who, how often, usual amount, per day and
+  month), time of day, and charges; OPay OWealth/auto-save moves must not be counted. Done in
+  src/people.ts and src/Money.tsx; older advice is under the Advice tab. Times are now read from
+  statements (old imports must be re-imported). The OPay layout is based on public descriptions, not
+  yet checked against a real export.
+
 **Next step:** 12 (year-over-year comparison), then 16 (shareable cards); both were skipped.

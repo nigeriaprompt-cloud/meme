@@ -17,6 +17,7 @@ export interface Mapping {
 
 export interface ParsedRow {
   date: string // YYYY-MM-DD
+  time?: string // HH:MM, when the statement has it
   description: string
   amountMinor: number
   direction: 'in' | 'out'
@@ -32,13 +33,13 @@ const text = (c: Cell) => (c == null ? '' : String(c)).trim()
 const norm = (c: Cell) => text(c).toLowerCase().replace(/\(.*?\)/g, ' ').replace(/[^a-z]+/g, ' ').trim()
 
 const names = {
-  date: ['date', 'transaction date', 'trans date', 'txn date', 'posting date', 'posted date', 'value date'],
+  date: ['date', 'transaction date', 'trans date', 'txn date', 'date time', 'trans time', 'transaction time', 'posting date', 'posted date', 'value date'],
   description: ['description', 'narration', 'details', 'transaction details', 'particulars', 'remarks', 'memo', 'payee'],
   debit: ['debit', 'debits', 'debit amount', 'withdrawal', 'withdrawals', 'money out', 'paid out', 'expense'],
   credit: ['credit', 'credits', 'credit amount', 'deposit', 'deposits', 'lodgement', 'money in', 'paid in', 'income'],
   amount: ['amount', 'transaction amount', 'value'],
   type: ['type', 'transaction type', 'dr cr', 'cr dr', 'debit credit'],
-  balance: ['balance', 'running balance', 'closing balance', 'available balance'],
+  balance: ['balance', 'running balance', 'balance after', 'closing balance', 'available balance'],
 }
 
 type Field = keyof typeof names
@@ -117,6 +118,19 @@ export function parseDate(c: Cell, order: DateOrder): string | null {
   return null
 }
 
+/** The time of day in a cell, as 24-hour HH:MM. Exactly midnight on a date object means no time. */
+export function parseTime(c: Cell): string | undefined {
+  if (c instanceof Date) {
+    const t = isNaN(+c) ? '' : c.toISOString().slice(11, 16)
+    return t && t !== '00:00' ? t : undefined
+  }
+  const m = text(c).match(/(?:^|[ T])(\d{1,2}):(\d{2})(?::\d{2}(?:\.\d+)?)?\s*([ap])?\.?(?:m\.?)?(?:$|[ Z+])/i)
+  if (!m) return undefined
+  let hour = Number(m[1])
+  if (m[3]) hour = (hour % 12) + (m[3].toLowerCase() === 'p' ? 12 : 0)
+  return hour < 24 && Number(m[2]) < 60 ? `${String(hour).padStart(2, '0')}:${m[2]}` : undefined
+}
+
 /** Returns minor units (kobo, cents); negative for debits. null if not a number. */
 export function parseAmount(c: Cell): number | null {
   if (typeof c === 'number') return Number.isFinite(c) ? Math.round(c * 100) : null
@@ -151,6 +165,7 @@ export function mappingError(m: Mapping): string | null {
 export function parseRows(rows: Cell[][], m: Mapping) {
   const valid: ParsedRow[] = []
   const skipped: Skipped[] = []
+  const timeColumn = (rows[m.headerRow] ?? []).map(norm).indexOf('time')
   rows.forEach((row, i) => {
     if (i <= m.headerRow || row.every((c) => text(c) === '')) return
     const skip = (reason: string) => skipped.push({ line: i + 1, reason })
@@ -179,8 +194,10 @@ export function parseRows(rows: Cell[][], m: Mapping) {
     if (signed === 0) return skip('Amount is zero or empty')
 
     const balance = m.balance >= 0 ? parseAmount(row[m.balance]) : null
+    const time = parseTime(row[m.date]) ?? (timeColumn >= 0 ? parseTime(row[timeColumn]) : undefined)
     valid.push({
       date,
+      ...(time ? { time } : {}),
       description: text(row[m.description]) || '(no description)',
       amountMinor: Math.abs(signed),
       direction: signed > 0 ? 'in' : 'out',

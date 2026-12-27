@@ -1,0 +1,58 @@
+SAMPLE - INVENTED DATA IN AN OPAY-LIKE LAYOUT,,,,,
+Account Name,Sample Person,,,,
+Period,January to March 2026,,,,
+
+
+
+Trans. Time,Value Date,Description,Debit(₦),Credit(₦),Balance After(₦)
+01 Jan 2026 08:00:00,01 Jan 2026,Transfer from EMEKA OBI,--,100000.00,105000.00
+01 Jan 2026 08:00:05,01 Jan 2026,Auto-save to OWealth Balance,100000.00,--,5000.00
+03 Jan 2026 13:05:00,03 Jan 2026,OWealth Withdrawal(Transaction Payment),--,1500.00,6500.00
+03 Jan 2026 13:05:10,03 Jan 2026,Transfer to MAMA NKECHI FOODS,1500.00,--,5000.00
+03 Jan 2026 13:05:15,03 Jan 2026,POS,20.00,--,4980.00
+03 Jan 2026 13:40:00,03 Jan 2026,OWealth Withdrawal(Transaction Payment),--,1500.00,6480.00
+03 Jan 2026 13:40:10,03 Jan 2026,Transfer to MAMA NKECHI FOODS,1500.00,--,4980.00
+03 Jan 2026 13:40:15,03 Jan 2026,POS,20.00,--,4960.00
+10 Jan 2026 13:15:00,10 Jan 2026,OWealth Withdrawal(Transaction Payment),--,1500.00,6460.00
+10 Jan 2026 13:15:10,10 Jan 2026,Transfer to MAMA NKECHI FOODS,1500.00,--,4960.00
+10 Jan 2026 13:15:15,10 Jan 2026,POS,20.00,--,4940.00
+15 Jan 2026 19:00:00,15 Jan 2026,OWealth Withdrawal(Transaction Payment),--,20000.00,24940.00
+15 Jan 2026 19:00:05,15 Jan 2026,Transfer to CHIOMA OKEKE | Access Bank | 0123456789,20000.00,--,4940.00
+15 Jan 2026 19:00:06,15 Jan 2026,Stamp Duty,50.00,--,4890.00
+20 Jan 2026 21:30:00,20 Jan 2026,OWealth Withdrawal(Transaction Payment),--,2000.00,6890.00
+20 Jan 2026 21:30:05,20 Jan 2026,Mobile Data MTN,2000.00,--,4890.00
+25 Jan 2026 10:00:00,25 Jan 2026,Transfer to TUNDE BELLO,800.00,--,4090.00
+01 Feb 2026 08:00:00,01 Feb 2026,Transfer from EMEKA OBI,--,100000.00,104090.00
+01 Feb 2026 08:00:05,01 Feb 2026,Auto-save to OWealth Balance,100000.00,--,4090.00
+03 Feb 2026 13:05:00,03 Feb 2026,OWealth Withdrawal(Transaction Payment),--,1500.00,5590.00
+03 Feb 2026 13:05:10,03 Feb 2026,Transfer to MAMA NKECHI FOODS,1500.00,--,4090.00
+03 Feb 2026 13:05:15,03 Feb 2026,POS,20.00,--,4070.00
+03 Feb 2026 13:40:00,03 Feb 2026,OWealth Withdrawal(Transaction Payment),--,1500.00,5570.00
+03 Feb 2026 13:40:10,03 Feb 2026,Transfer to MAMA NKECHI FOODS,1500.00,--,4070.00
+03 Feb 2026 13:40:15,03 Feb 2026,POS,20.00,--,4050.00
+10 Feb 2026 13:15:00,10 Feb 2026,OWealth Withdrawal(Transaction Payment),--,1500.00,5550.00
+10 Feb 2026 13:15:10,10 Feb 2026,Transfer to MAMA NKECHI FOODS,1500.00,--,4050.00
+10 Feb 2026 13:15:15,10 Feb 2026,POS,20.00,--,4030.00
+15 Feb 2026 19:00:00,15 Feb 2026,OWealth Withdrawal(Transaction Payment),--,20000.00,24030.00
+15 Feb 2026 19:00:05,15 Feb 2026,Transfer to CHIOMA OKEKE | Access Bank | 0123456789,20000.00,--,4030.00
+15 Feb 2026 19:00:06,15 Feb 2026,Stamp Duty,50.00,--,3980.00
+20 Feb 2026 21:30:00,20 Feb 2026,OWealth Withdrawal(Transaction Payment),--,2000.00,5980.00
+20 Feb 2026 21:30:05,20 Feb 2026,Mobile Data MTN,2000.00,--,3980.00
+25 Feb 2026 10:00:00,25 Feb 2026,Transfer to TUNDE BELLO,900.00,--,3080.00
+01 Mar 2026 08:00:00,01 Mar 2026,Transfer from EMEKA OBI,--,100000.00,103080.00
+01 Mar 2026 08:00:05,01 Mar 2026,Auto-save to OWealth Balance,100000.00,--,3080.00
+03 Mar 2026 13:05:00,03 Mar 2026,OWealth Withdrawal(Transaction Payment),--,1500.00,4580.00
+03 Mar 2026 13:05:10,03 Mar 2026,Transfer to MAMA NKECHI FOODS,1500.00,--,3080.00
+03 Mar 2026 13:05:15,03 Mar 2026,POS,20.00,--,3060.00
+03 Mar 2026 13:40:00,03 Mar 2026,OWealth Withdrawal(Transaction Payment),--,1500.00,4560.00
+03 Mar 2026 13:40:10,03 Mar 2026,Transfer to MAMA NKECHI FOODS,1500.00,--,3060.00
+03 Mar 2026 13:40:15,03 Mar 2026,POS,20.00,--,3040.00
+10 Mar 2026 13:15:00,10 Mar 2026,OWealth Withdrawal(Transaction Payment),--,1500.00,4540.00
+10 Mar 2026 13:15:10,10 Mar 2026,Transfer to MAMA NKECHI FOODS,1500.00,--,3040.00
+10 Mar 2026 13:15:15,10 Mar 2026,POS,20.00,--,3020.00
+15 Mar 2026 19:00:00,15 Mar 2026,OWealth Withdrawal(Transaction Payment),--,20000.00,23020.00
+15 Mar 2026 19:00:05,15 Mar 2026,Transfer to CHIOMA OKEKE | Access Bank | 0123456789,20000.00,--,3020.00
+15 Mar 2026 19:00:06,15 Mar 2026,Stamp Duty,50.00,--,2970.00
+20 Mar 2026 21:30:00,20 Mar 2026,OWealth Withdrawal(Transaction Payment),--,2000.00,4970.00
+20 Mar 2026 21:30:05,20 Mar 2026,Mobile Data MTN,2000.00,--,2970.00
+25 Mar 2026 10:00:00,25 Mar 2026,Transfer to TUNDE BELLO,1000.00,--,1970.00

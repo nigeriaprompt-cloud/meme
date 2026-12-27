@@ -116,6 +116,7 @@ export default function Upload({ profile }: { profile: Profile }) {
         <p className="mt-2 text-sm">
           Try an invented sample:{' '}
           <a className="font-medium text-plum underline" href="/samples/personal-2026.csv" download>Personal (CSV)</a>{' · '}
+          <a className="font-medium text-plum underline" href="/samples/opay-style-2026.csv" download>OPay-style (CSV)</a>{' · '}
           <a className="font-medium text-plum underline" href="/samples/business-2026.xlsx" download>Business (Excel)</a>
         </p>
         {busy && <p role="status" className="mt-3">Working…</p>}

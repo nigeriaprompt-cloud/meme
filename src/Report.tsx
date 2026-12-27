@@ -62,7 +62,7 @@ export default function Report({ profile, year }: { profile: Profile; year: numb
 
       <section className={section}>
         <h2 className="font-semibold">Month by month</h2>
-        <div className="mt-2 overflow-x-auto">
+        <div className="mt-2 overflow-x-auto" tabIndex={0} role="region" aria-label="Monthly figures">
           <table className="w-full text-right text-xs sm:text-sm">
             <thead>
               <tr className="border-b border-lilac">

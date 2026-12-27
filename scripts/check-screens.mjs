@@ -63,6 +63,10 @@ async function screens(label) {
   await page.locator('main li button').first().click()
   await check(`${label} transaction opened`)
   await go('insights')
+  for (const view of ['Timing', 'Charges', 'Advice']) {
+    await page.getByRole('button', { name: view, exact: true }).click()
+    await check(`${label} insights ${view}`)
+  }
   await page.getByRole('button', { name: 'Where did my money go?' }).click()
   for (const summary of await page.locator('summary').all()) await summary.click()
   await check(`${label} insights opened`)
@@ -123,6 +127,9 @@ try {
   await page.getByRole('button', { name: 'Use' }).click().catch(() => {})
   await importSample('business-2026.xlsx', 'business')
   await screens('business')
+  await importSample('opay-style-2026.csv', 'opay')
+  await go('insights')
+  await check('opay people')
 
   await go('more')
   await page.getByLabel('New passcode').fill('sample passcode')

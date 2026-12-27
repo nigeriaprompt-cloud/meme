@@ -1,7 +1,8 @@
 import type { Mode } from './db'
 import type { ParsedRow } from './import/parse'
+import { reconcile } from './reconcile'
 
-const shared = ['Bank charges', 'Cash withdrawal', 'Airtime & data', 'Loans', 'Own transfer', 'Reversed', 'Transfers', 'Other']
+const shared = ['Bank charges', 'Cash withdrawal', 'Airtime & data', 'Loans', 'Own transfer', 'Reversed', 'Unmatched', 'Transfers', 'Other']
 
 export const categories: Record<Mode, string[]> = {
   personal: [
@@ -84,11 +85,12 @@ export interface UserRule {
 /** A choice on one transaction beats a remembered rule, which beats the automatic guess. */
 export function categorise<T extends ParsedRow & { category?: string }>(mode: Mode, rows: T[], rules: UserRule[]) {
   const remembered = new Map(rules.map((r) => [`${r.direction}|${r.match}`, r.category]))
-  return cancelReversals(rows, rows.map((r) => ({
+  const chosen = rows.map((r) => r.category !== undefined || remembered.has(`${r.direction}|${payeeKey(r.description)}`))
+  return reconcile(cancelReversals(rows, rows.map((r) => ({
     ...r,
     category: r.category ?? remembered.get(`${r.direction}|${payeeKey(r.description)}`)
       ?? autoCategory(mode, r.description, r.direction),
-  })))
+  }))), chosen)
 }
 
 const REVERSAL = /\b(reversal|reversed|rvsl)\b/i

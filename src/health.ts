@@ -55,7 +55,7 @@ export function health(mode: Mode, entries: HealthEntry[]): Health | null {
     factors.push({ name, weight, points: Math.round(weight * clamp(share)), detail })
   const business = mode === 'business'
 
-  add('Money left over', business ? 40 : 35, margin / LEFT_OVER_TARGET,
+  add('Income above spending', business ? 40 : 35, margin / LEFT_OVER_TARGET,
     `${percent(margin)} of money in was left after spending. Full points at ${percent(LEFT_OVER_TARGET)}.`)
   add('Months in the green', business ? 30 : 25, green / months.length,
     `${green} of ${months.length} months brought in at least what was spent.`)

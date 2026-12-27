@@ -2,7 +2,8 @@ import { formatDate } from './dates'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useState, type ChangeEvent } from 'react'
 import { deleteImport, readImports, readTransactions, saveImport, type Profile } from './db'
-import { detectMapping, mappingError, parseRows, type AmountMode, type Cell, type DateOrder, type Mapping } from './import/parse'
+import { readSheetResult, type Sheet } from './import/accounts'
+import { detectMapping, type AmountMode, type DateOrder, type Mapping } from './import/parse'
 import { readRows } from './import/readFile'
 import { fileWarnings, findDuplicates } from './import/validate'
 
@@ -13,8 +14,9 @@ const primary = 'w-full rounded-xl bg-plum py-3 font-semibold text-white transit
 type ColumnKey = 'date' | 'description' | 'debit' | 'credit' | 'amount' | 'type' | 'balance'
 
 export default function Upload({ profile }: { profile: Profile }) {
-  const [file, setFile] = useState<{ name: string; rows: Cell[][] }>()
-  const [mapping, setMapping] = useState<Mapping>()
+  const [file, setFile] = useState<{ name: string; sheets: Sheet[] }>()
+  const [mappings, setMappings] = useState<Mapping[]>([])
+  const [shown, setShown] = useState(0) // the sheet whose columns are on screen
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [done, setDone] = useState('')
@@ -28,7 +30,8 @@ export default function Upload({ profile }: { profile: Profile }) {
 
   function reset() {
     setFile(undefined)
-    setMapping(undefined)
+    setMappings([])
+    setShown(0)
     setFlipped(new Set())
     setError('')
   }
@@ -41,10 +44,10 @@ export default function Upload({ profile }: { profile: Profile }) {
     setDone('')
     setBusy(true)
     try {
-      const rows = await readRows(chosen)
-      if (rows.length < 2) throw new Error('This file has no transaction rows.')
-      setFile({ name: chosen.name, rows })
-      setMapping(detectMapping(rows))
+      const sheets = (await readRows(chosen)).filter((s) => s.rows.length > 1)
+      if (!sheets.length) throw new Error('This file has no transaction rows.')
+      setFile({ name: chosen.name, sheets })
+      setMappings(sheets.map((s) => detectMapping(s.rows)))
     } catch (err) {
       setError(err instanceof Error ? err.message : 'This file could not be read.')
     } finally {
@@ -52,10 +55,18 @@ export default function Upload({ profile }: { profile: Profile }) {
     }
   }
 
-  const problem = mapping && mappingError(mapping)
-  const result = file && mapping && !problem ? parseRows(file.rows, mapping) : undefined
-  const header = file && mapping ? (file.rows[mapping.headerRow] ?? []) : []
-  const width = file ? file.rows.slice(0, 40).reduce((w, r) => Math.max(w, r.length), 0) : 0
+  const sheet = file?.sheets[shown]
+  const mapping: Mapping | undefined = mappings[shown]
+  // Every sheet is read, each with its own columns.
+  const read = file ? file.sheets.map((s, i) => readSheetResult(s, mappings[i])) : []
+  const problem = read[shown]?.problem
+  const readable = read.filter((r) => !r.problem)
+  const accounts = readable.flatMap((r) => (r.account ? [r.account] : []))
+  const result = readable.length ? { valid: readable.flatMap((r) => r.rows), skipped: read[shown]?.skipped ?? [] } : undefined
+  const header = sheet && mapping ? (sheet.rows[mapping.headerRow] ?? []) : []
+  const width = sheet ? sheet.rows.slice(0, 40).reduce((w, r) => Math.max(w, r.length), 0) : 0
+  // An earlier import without account names would hide the matching lines of this one.
+  const imported = accounts.length > 0 && !!saved?.some((r) => !r.account && result!.valid.some((v) => v.date === r.date && v.amountMinor === r.amountMinor && v.description === r.description))
 
   const duplicates = result && saved ? findDuplicates(result.valid, saved) : undefined
   // Already saved rows are left out unless ticked; repeats within a file are kept unless unticked.
@@ -65,7 +76,7 @@ export default function Upload({ profile }: { profile: Profile }) {
   const today = new Date().toLocaleDateString('en-CA')
 
   function changeMapping(next: Mapping) {
-    setMapping(next)
+    setMappings(mappings.map((m, i) => (i === shown ? next : m)))
     setFlipped(new Set())
   }
 
@@ -79,10 +90,10 @@ export default function Upload({ profile }: { profile: Profile }) {
   }
 
   async function save() {
-    if (!file || !mapping || !chosen.length) return
+    if (!file || !mapping || !chosen.length || imported) return
     setBusy(true)
     try {
-      await saveImport(profile.id, file.name, mapping, chosen)
+      await saveImport(profile.id, file.name, mapping, chosen, accounts)
       setDone(`Saved ${chosen.length} transactions from ${file.name}.`)
       reset()
     } catch {
@@ -111,12 +122,13 @@ export default function Upload({ profile }: { profile: Profile }) {
           {file ? 'Choose a different file' : 'Choose CSV or Excel file'}
           <input type="file" accept=".csv,.xlsx,.xls" className="sr-only" onChange={choose} disabled={busy} />
         </label>
-        <p className="mt-3 text-sm text-ink/70">Your file is read on this device and never uploaded. Excel: first sheet only.</p>
+        <p className="mt-3 text-sm text-ink/70">Your file is read on this device and never uploaded. Excel: every sheet is read.</p>
         <a href="#security" className="inline-block py-1 text-sm font-medium text-plum underline">How your data is protected</a>
         <p className="mt-2 text-sm">
           Try an invented sample:{' '}
           <a className="font-medium text-plum underline" href="/samples/personal-2026.csv" download>Personal (CSV)</a>{' · '}
           <a className="font-medium text-plum underline" href="/samples/opay-style-2026.csv" download>OPay-style (CSV)</a>{' · '}
+          <a className="font-medium text-plum underline" href="/samples/opay-two-accounts-2026.xlsx" download>OPay wallet and savings (Excel)</a>{' · '}
           <a className="font-medium text-plum underline" href="/samples/business-2026.xlsx" download>Business (Excel)</a>
         </p>
         {busy && <p role="status" className="mt-3">Working…</p>}
@@ -127,13 +139,29 @@ export default function Upload({ profile }: { profile: Profile }) {
       {file && mapping && (
         <section className={card}>
           <h2 className="truncate text-lg font-semibold">Check the columns: {file.name}</h2>
+          {file.sheets.length > 1 && (
+            <div className="mt-3 rounded-2xl bg-lilac p-3 text-sm">
+              <p className="font-medium">{file.sheets.length} sheets found, all will be saved together</p>
+              <ul className="mt-1">
+                {read.map((r, i) => (
+                  <li key={i}>{r.name}: {r.problem ? `not read. ${r.problem}` : `${r.rows.length} rows`}</li>
+                ))}
+              </ul>
+              <label className="mt-2 block font-medium">
+                Show columns for
+                <select className={field} value={shown} onChange={(e) => setShown(Number(e.target.value))}>
+                  {file.sheets.map((s, i) => <option key={i} value={i}>{s.name}</option>)}
+                </select>
+              </label>
+            </div>
+          )}
           <div className="mt-3 grid gap-3 sm:grid-cols-2">
             <label className="block text-sm font-medium">
               Headings are on row
-              <input type="number" min={1} max={file.rows.length} className={field} value={mapping.headerRow + 1}
+              <input type="number" min={1} max={sheet!.rows.length} className={field} value={mapping.headerRow + 1}
                 onChange={(e) => {
-                  const row = Math.min(Math.max(Number(e.target.value) || 1, 1), file.rows.length) - 1
-                  changeMapping(detectMapping(file.rows, row))
+                  const row = Math.min(Math.max(Number(e.target.value) || 1, 1), sheet!.rows.length) - 1
+                  changeMapping(detectMapping(sheet!.rows, row))
                 }} />
             </label>
             <label className="block text-sm font-medium">
@@ -175,7 +203,18 @@ export default function Upload({ profile }: { profile: Profile }) {
                   Every row counts as money in. If that is wrong, change how amounts are shown.
                 </p>
               )}
-              {fileWarnings(result.valid, today).map((w) => (
+              {accounts.map((a) => (
+                <p key={a.name} className={`mt-1 text-sm ${a.check.status === 'mismatch' ? 'text-money-out' : ''}`}>
+                  {a.name}: {a.check.status.startsWith('reconciled') ? 'reconciled. ' : ''}{a.check.note}
+                </p>
+              ))}
+              {imported && (
+                <p role="alert" className="mt-2 rounded-xl bg-lilac p-3 text-sm font-medium">
+                  Some of these lines were imported earlier without account details. Delete that file under
+                  Imported files below, then save this one.
+                </p>
+              )}
+              {[...new Set(readable.flatMap((r) => (r.account?.check.status.startsWith('reconciled') ? [] : fileWarnings(r.rows, today))))].map((w) => (
                 <p key={w} role="alert" className="mt-2 rounded-xl bg-lilac p-3 text-sm">{w}</p>
               ))}
               {flagged.length > 0 && (
@@ -235,7 +274,7 @@ export default function Upload({ profile }: { profile: Profile }) {
               )}
             </div>
           )}
-          <button className={`${primary} mt-4`} disabled={busy || !chosen.length} onClick={save}>
+          <button className={`${primary} mt-4`} disabled={busy || !chosen.length || imported} onClick={save}>
             Save {chosen.length || ''} transactions
           </button>
           <button className="mt-2 w-full py-2 text-ink/70" onClick={reset}>Cancel</button>

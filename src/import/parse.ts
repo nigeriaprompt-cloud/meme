@@ -22,6 +22,8 @@ export interface ParsedRow {
   amountMinor: number
   direction: 'in' | 'out'
   balanceMinor?: number
+  account?: string // the statement's own name for the account, e.g. "Savings Account"
+  ref?: string // transaction reference
 }
 
 export interface Skipped {
@@ -163,6 +165,8 @@ export function mappingError(m: Mapping): string | null {
 }
 
 export function parseRows(rows: Cell[][], m: Mapping) {
+  const headings = (rows[m.headerRow] ?? []).map(norm)
+  const refColumn = headings.findIndex((h) => ['transaction reference', 'reference', 'transaction ref', 'transaction id'].includes(h))
   const valid: ParsedRow[] = []
   const skipped: Skipped[] = []
   const timeColumn = (rows[m.headerRow] ?? []).map(norm).indexOf('time')
@@ -202,6 +206,7 @@ export function parseRows(rows: Cell[][], m: Mapping) {
       amountMinor: Math.abs(signed),
       direction: signed > 0 ? 'in' : 'out',
       ...(balance === null ? {} : { balanceMinor: balance }),
+      ...(refColumn >= 0 && text(row[refColumn]) ? { ref: text(row[refColumn]) } : {}),
     })
   })
   return { valid, skipped }

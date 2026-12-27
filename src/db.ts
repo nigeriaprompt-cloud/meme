@@ -1,6 +1,7 @@
 import Dexie, { type EntityTable } from 'dexie'
 import { randomBytes } from '@noble/ciphers/utils.js'
 import { payeeKey, type UserRule } from './categories'
+import type { Account } from './import/accounts'
 import type { Mapping, ParsedRow } from './import/parse'
 import { decrypt, deriveKey, encrypt, ITERATIONS } from './vault'
 
@@ -33,6 +34,7 @@ export interface ImportRecord {
   importedAt: number
   rowCount: number
   columnMapping: Mapping
+  accounts?: Account[]
 }
 
 export interface Transaction extends ParsedRow {
@@ -155,10 +157,10 @@ export const readRules = async (profileId: number) =>
 
 // ---------- Writing ----------
 
-export function saveImport(profileId: number, fileName: string, columnMapping: Mapping, rows: ParsedRow[]) {
+export function saveImport(profileId: number, fileName: string, columnMapping: Mapping, rows: ParsedRow[], accounts: Account[] = []) {
   return db.transaction('rw', [db.imports, db.transactions, db.settings], async () => {
     const key = await writeKey()
-    const record = { profileId, fileName, columnMapping, importedAt: Date.now(), rowCount: rows.length }
+    const record = { profileId, fileName, columnMapping, importedAt: Date.now(), rowCount: rows.length, ...(accounts.length ? { accounts } : {}) }
     const importId = await db.imports.add(seal(record, key))
     await db.transactions.bulkAdd(rows.map((r) => seal({ ...r, profileId, importId }, key)))
   })

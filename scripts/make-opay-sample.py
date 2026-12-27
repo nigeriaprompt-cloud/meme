@@ -64,3 +64,17 @@ for title, kind, rows, opening in [('Wallet Account Transactions', 'Wallet Accou
         sheet.append([when.strftime('%d %b %Y %H:%M:%S'), when.strftime('%d %b %Y'), text, money(out), money(into), None, 'Mobile', code])
     print(title, len(rows), debit, credit, opening, closing)
 book.save('public/samples/opay-two-accounts-2026.xlsx')
+
+# A synthetic wallet with no savings account at all.
+only = Workbook()
+sheet = only.active
+sheet.title = 'My Transactions'
+sheet.append(['SYNTHETIC TEST DATA in an OPay-like layout'])
+sheet.append(['Account Name', 'SAMPLE PERSON DEMO', 'Account Type', 'Wallet Account'])
+sheet.append(['Opening Balance', naira(100000), 'Total Debit', naira(300000), 'Debit Count', 2])
+sheet.append(['Closing Balance', naira(800000), 'Total Credit', naira(1000000), 'Credit Count', 1])
+sheet.append(['Trans. Date', 'Value Date', 'Description', 'Debit(₦)', 'Credit(₦)', 'Balance After(₦)', 'Channel', 'Transaction Reference'])
+sheet.append(['01 Feb 2026 09:00:00', '01 Feb 2026', 'Transfer from SAMPLE CLIENT | Test Bank | 000', '--', '10,000.00', None, 'Mobile', 'SYNTH001'])
+sheet.append(['02 Feb 2026 09:00:00', '02 Feb 2026', 'Transfer to SAMPLE TRADER | Test Bank | 000', '2,000.00', '--', None, 'Mobile', 'SYNTH002'])
+sheet.append(['03 Feb 2026 09:00:00', '03 Feb 2026', 'Airtime | 0000 | Test', '1,000.00', '--', None, 'Mobile', 'SYNTH003'])
+only.save('public/samples/opay-wallet-only-2026.xlsx')

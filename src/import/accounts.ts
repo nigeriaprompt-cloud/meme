@@ -2,6 +2,7 @@
  * Reads every sheet of a statement, identifies each account from its own header and checks it:
  * opening balance + credits − debits = closing balance.
  */
+import { potMoves, type Kind } from './opay'
 import { detectMapping, mappingError, parseAmount, parseDate, parseRows, type Cell, type Mapping, type ParsedRow } from './parse'
 
 export interface Sheet {
@@ -21,6 +22,7 @@ export interface AccountCheck {
 
 export interface Account {
   name: string
+  kind?: Kind
   holder?: string
   openingMinor?: number
   closingMinor?: number
@@ -56,30 +58,6 @@ function labelled(head: Cell[][], label: string): Cell {
 const amount = (c: Cell) => parseAmount(c) ?? undefined
 const count = (c: Cell) => (text(c) && Number.isFinite(Number(c)) ? Number(c) : undefined)
 
-const POT_DEPOSIT = /^owealth deposit\s*\(from (.+?)\)/i
-
-/**
- * Moves between pots listed on one sheet, e.g. "Spend & Save Withdrawal" and
- * "OWealth Deposit(from Spend & Save)": same amount, within two minutes.
- * Returns pairs of row numbers [out, in].
- */
-export function potMoves(rows: ParsedRow[]): [number, number][] {
-  const used = new Set<number>()
-  const minutes = (r: ParsedRow) => Date.parse(`${r.date}T${r.time ?? '00:00'}:00Z`) / 60_000
-  const pairs: [number, number][] = []
-  rows.forEach((into, i) => {
-    const pot = into.direction === 'in' ? into.description.match(POT_DEPOSIT)?.[1].toLowerCase() : undefined
-    if (!pot) return
-    const j = rows.findIndex((out, k) => !used.has(k) && out.direction === 'out' && out.account === into.account &&
-      out.amountMinor === into.amountMinor && out.description.toLowerCase().startsWith(`${pot} withdrawal`) &&
-      Math.abs(minutes(out) - minutes(into)) <= 2)
-    if (j < 0) return
-    used.add(j)
-    pairs.push([j, i])
-  })
-  return pairs
-}
-
 export function checkAccount(account: Omit<Account, 'check'>, rows: ParsedRow[]): AccountCheck {
   const side = (d: ParsedRow['direction']) => rows.filter((r) => r.direction === d)
   const sum = (list: ParsedRow[]) => list.reduce((s, r) => s + r.amountMinor, 0)
@@ -114,6 +92,22 @@ export function checkAccount(account: Omit<Account, 'check'>, rows: ParsedRow[])
       `Balances agree once ${pots.length} withdrawals from other savings pots (${naira(fromPots)}) are set aside: that money did not leave this balance.`)
   }
   return result('mismatch', `Opening + credits − debits differs from the closing balance by ${naira(Math.abs(gap))}.`)
+}
+
+const isHeading = (row: Cell[]) => !mappingError(detectMapping([row], 0))
+const startsBlock = (row: Cell[]) => row.some((c) => /^(account (type|name)|opening balance|period)$|\bstatement$/i.test(text(c)))
+
+/** Splits a sheet that lists several accounts one under another into one part per heading row. */
+export function splitSections(sheet: Sheet): Sheet[] {
+  const headings = sheet.rows.flatMap((row, i) => (isHeading(row) ? [i] : []))
+  if (headings.length < 2) return [sheet]
+  const starts = headings.map((heading, n) => {
+    if (n === 0) return 0
+    // The account details above a heading belong to it.
+    for (let i = headings[n - 1] + 1; i < heading; i++) if (startsBlock(sheet.rows[i])) return i
+    return heading
+  })
+  return starts.map((start, n) => ({ name: `${sheet.name} (part ${n + 1})`, rows: sheet.rows.slice(start, starts[n + 1]) }))
 }
 
 export function readSheetResult(sheet: Sheet, mapping = detectMapping(sheet.rows)): SheetResult {

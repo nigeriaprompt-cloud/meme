@@ -2,7 +2,8 @@ import { formatDate } from './dates'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useState, type ChangeEvent } from 'react'
 import { deleteImport, readImports, readTransactions, saveImport, type Profile } from './db'
-import { readSheetResult, type Sheet } from './import/accounts'
+import { readSheetResult, splitSections, type Sheet } from './import/accounts'
+import { applyOpay, describe, guessBank } from './import/opay'
 import { detectMapping, type AmountMode, type DateOrder, type Mapping } from './import/parse'
 import { readRows } from './import/readFile'
 import { fileWarnings, findDuplicates } from './import/validate'
@@ -17,6 +18,8 @@ export default function Upload({ profile }: { profile: Profile }) {
   const [file, setFile] = useState<{ name: string; sheets: Sheet[] }>()
   const [mappings, setMappings] = useState<Mapping[]>([])
   const [shown, setShown] = useState(0) // the sheet whose columns are on screen
+  const [opay, setOpay] = useState(false)
+  const [confirmed, setConfirmed] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [done, setDone] = useState('')
@@ -32,6 +35,7 @@ export default function Upload({ profile }: { profile: Profile }) {
     setFile(undefined)
     setMappings([])
     setShown(0)
+    setConfirmed(false)
     setFlipped(new Set())
     setError('')
   }
@@ -44,10 +48,11 @@ export default function Upload({ profile }: { profile: Profile }) {
     setDone('')
     setBusy(true)
     try {
-      const sheets = (await readRows(chosen)).filter((s) => s.rows.length > 1)
+      const sheets = (await readRows(chosen)).filter((s) => s.rows.length > 1).flatMap(splitSections)
       if (!sheets.length) throw new Error('This file has no transaction rows.')
       setFile({ name: chosen.name, sheets })
       setMappings(sheets.map((s) => detectMapping(s.rows)))
+      setOpay(guessBank(sheets))
     } catch (err) {
       setError(err instanceof Error ? err.message : 'This file could not be read.')
     } finally {
@@ -58,11 +63,20 @@ export default function Upload({ profile }: { profile: Profile }) {
   const sheet = file?.sheets[shown]
   const mapping: Mapping | undefined = mappings[shown]
   // Every sheet is read, each with its own columns.
-  const read = file ? file.sheets.map((s, i) => readSheetResult(s, mappings[i])) : []
+  const plain = file ? file.sheets.map((s, i) => readSheetResult(s, mappings[i])) : []
+  const read = opay ? plain.map(applyOpay) : plain
   const problem = read[shown]?.problem
   const readable = read.filter((r) => !r.problem)
   const accounts = readable.flatMap((r) => (r.account ? [r.account] : []))
   const result = readable.length ? { valid: readable.flatMap((r) => r.rows), skipped: read[shown]?.skipped ?? [] } : undefined
+  const found = describe(read)
+  // Anything doubtful must be looked at by the person before it is saved.
+  const doubts = [
+    ...read.filter((r) => r.problem).map((r) => `${r.name} could not be read.`),
+    ...accounts.filter((a) => a.check.status === 'mismatch').map((a) => `${a.name} does not reconcile.`),
+    ...(result && result.skipped.length > result.valid.length / 10 ? ['Many rows were skipped.'] : []),
+    ...(opay && found.accounts.some((a) => a.kind === 'unknown') ? ['An account could not be identified as wallet or savings.'] : []),
+  ]
   const header = sheet && mapping ? (sheet.rows[mapping.headerRow] ?? []) : []
   const width = sheet ? sheet.rows.slice(0, 40).reduce((w, r) => Math.max(w, r.length), 0) : 0
   // An earlier import without account names would hide the matching lines of this one.
@@ -76,6 +90,7 @@ export default function Upload({ profile }: { profile: Profile }) {
   const today = new Date().toLocaleDateString('en-CA')
 
   function changeMapping(next: Mapping) {
+    setConfirmed(false)
     setMappings(mappings.map((m, i) => (i === shown ? next : m)))
     setFlipped(new Set())
   }
@@ -90,7 +105,7 @@ export default function Upload({ profile }: { profile: Profile }) {
   }
 
   async function save() {
-    if (!file || !mapping || !chosen.length || imported) return
+    if (!file || !mapping || !chosen.length || imported || (doubts.length > 0 && !confirmed)) return
     setBusy(true)
     try {
       await saveImport(profile.id, file.name, mapping, chosen, accounts)
@@ -155,6 +170,31 @@ export default function Upload({ profile }: { profile: Profile }) {
               </label>
             </div>
           )}
+          <label className="mt-3 block text-sm font-medium">
+            Statement from
+            <select className={field} value={opay ? 'opay' : 'other'} onChange={(e) => { setOpay(e.target.value === 'opay'); setConfirmed(false) }}>
+              <option value="opay">OPay</option>
+              <option value="other">Another bank, or not sure</option>
+            </select>
+          </label>
+          {opay && (
+            <dl className="mt-3 rounded-2xl bg-lilac p-3 text-sm">
+              {([
+                ['Institution', 'OPay'],
+                ['Accounts detected', found.accounts.map((a) => a.name).join(', ') || 'None yet'],
+                ['Savings account detected', found.savings ? 'Yes' : 'No'],
+                ['AutoSave detected', found.autoSave ? `Yes, ${found.autoSave} lines` : 'No'],
+                ['Transactions to import', String(chosen.length)],
+                ...accounts.map((a) => [`${a.name} check`, a.check.status.startsWith('reconciled') ? 'Reconciled ✓' : a.check.status === 'mismatch' ? 'Does not reconcile' : 'Not verified']),
+              ] as string[][]).map(([label, value]) => (
+                <div key={label} className="flex justify-between gap-3 py-0.5">
+                  <dt>{label}</dt>
+                  <dd className="text-right font-medium">{value}</dd>
+                </div>
+              ))}
+              {found.savings && !found.wallet && <p className="mt-2">The wallet side is not in this file.</p>}
+            </dl>
+          )}
           <div className="mt-3 grid gap-3 sm:grid-cols-2">
             <label className="block text-sm font-medium">
               Headings are on row
@@ -205,7 +245,7 @@ export default function Upload({ profile }: { profile: Profile }) {
               )}
               {accounts.map((a) => (
                 <p key={a.name} className={`mt-1 text-sm ${a.check.status === 'mismatch' ? 'text-money-out' : ''}`}>
-                  {a.name}: {a.check.status.startsWith('reconciled') ? 'reconciled. ' : ''}{a.check.note}
+                  {a.name}: {a.check.note}
                 </p>
               ))}
               {imported && (
@@ -274,7 +314,16 @@ export default function Upload({ profile }: { profile: Profile }) {
               )}
             </div>
           )}
-          <button className={`${primary} mt-4`} disabled={busy || !chosen.length || imported} onClick={save}>
+          {doubts.length > 0 && !!chosen.length && (
+            <div className="mt-3 rounded-2xl border border-rose p-3 text-sm">
+              <ul>{doubts.map((d) => <li key={d}>{d}</li>)}</ul>
+              <label className="mt-2 flex items-center gap-3 py-1 font-medium">
+                <input type="checkbox" className="size-5 shrink-0 accent-plum" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} />
+                I have checked the columns and want to save anyway
+              </label>
+            </div>
+          )}
+          <button className={`${primary} mt-4`} disabled={busy || !chosen.length || imported || (doubts.length > 0 && !confirmed)} onClick={save}>
             Save {chosen.length || ''} transactions
           </button>
           <button className="mt-2 w-full py-2 text-ink/70" onClick={reset}>Cancel</button>

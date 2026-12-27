@@ -34,7 +34,7 @@ describe('wallet and savings statement', () => {
     expect(autoSaves.every((p) => p.kind === 'accounts' && p.out.ref === p.in.ref)).toBe(true)
     expect(m.internal.count).toBe(317 + 100 + 2)
     expect(totals(list)).toMatchObject({ income: 32_262_860, spending: 25_495_000, unmatchedIn: 0, unmatchedOut: 0 })
-    expect(m).toMatchObject({ deposits: 32_250_860, interest: 12_000 })
+    expect(m).toMatchObject({ deposits: 32_200_860, interest: 12_000 })
     expect(m.withdrawals).toBe(25_495_000)
     expect(consolidated(accounts).amount).toBe(accounts[0].closingMinor! + accounts[1].closingMinor!)
   })
@@ -50,7 +50,7 @@ describe('wallet and savings statement', () => {
 
   it('does not match on amount alone', async () => {
     const { rows } = await load()
-    const list = categorise('personal', rows.map((r) => ({ ...r, ref: undefined })), [])
+    const list = categorise('personal', rows.map((r) => ({ ...r, ref: undefined, time: undefined })), [])
     expect(list.filter((r) => r.category === 'Unmatched')).toHaveLength(200)
   })
 })

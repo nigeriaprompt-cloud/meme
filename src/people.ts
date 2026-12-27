@@ -133,4 +133,4 @@ export function charges(entries: Activity[]) {
 
 /** OPay-style internal rows in the data, so the user can see they were not counted twice. */
 export const walletMoves = (entries: Activity[]) =>
-  entries.filter((e) => e.category === 'Own transfer' && /owealth|auto.?save|cashbox|safebox/i.test(e.description))
+  entries.filter((e) => (e.category === 'Own transfer' || e.category === 'Unmatched') && /owealth|auto.?save|cashbox|safebox/i.test(e.description))

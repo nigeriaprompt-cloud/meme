@@ -32,7 +32,7 @@ export default function ProfileForm({ onDone }: { onDone?: () => void }) {
     <form onSubmit={submit} className="space-y-4 text-left">
       <label className="block font-medium">
         Profile name
-        <input className={field} value={name} maxLength={40} onChange={(e) => setName(e.target.value)}
+        <input className={field} value={name} maxLength={40} onChange={(e) => { setName(e.target.value); setError('') }}
           placeholder="e.g. Ada or Ada's Shop" />
       </label>
       <fieldset>

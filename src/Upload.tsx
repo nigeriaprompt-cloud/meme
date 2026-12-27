@@ -194,7 +194,7 @@ export default function Upload({ profile }: { profile: Profile }) {
                             <input type="checkbox" className="size-5 shrink-0 accent-plum" checked={included(i)}
                               onChange={(e) => include([i], e.target.checked)} />
                             <span className="min-w-0 flex-1">
-                              <span className="block truncate">{r.description}</span>
+                              <span className="block break-words">{r.description}</span>
                               <span className="block text-ink/70">
                                 {r.date} · {duplicates![i] === 'saved' ? 'already saved' : 'repeated in file'}
                               </span>

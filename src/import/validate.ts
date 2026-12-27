@@ -58,7 +58,7 @@ function balanceBreaks(rows: ParsedRow[]) {
 export function fileWarnings(rows: ParsedRow[], today: string) {
   const warnings: string[] = []
   const future = rows.filter((r) => r.date > today).length
-  if (future) warnings.push(`${future} rows are dated in the future. Check the date style.`)
+  if (future) warnings.push(`${future} ${future === 1 ? 'row is' : 'rows are'} dated in the future. Check the date style.`)
   const breaks = balanceBreaks(rows)
   if (breaks) warnings.push(`The running balance does not add up in ${breaks} places. Rows may be missing, or a column may be wrong.`)
   return warnings

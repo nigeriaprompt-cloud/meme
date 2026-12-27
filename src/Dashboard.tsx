@@ -112,7 +112,7 @@ export default function Dashboard({ profile }: { profile: Profile }) {
           {slots.map((s) => (
             <button key={s.key} disabled={!s.data} aria-pressed={selected === s.key}
               onClick={() => setMonth(selected === s.key ? '' : s.key)}
-              aria-label={s.data ? `${monthName(s.key, 'long')}: money in ${money(s.data.income)}, ${spendWord.toLowerCase()} ${money(s.data.spending)}` : `${monthName(s.key, 'long')}: no data`}
+              aria-label={s.data ? `${monthName(s.key, 'short')}, ${monthName(s.key, 'long')}: money in ${money(s.data.income)}, ${spendWord.toLowerCase()} ${money(s.data.spending)}` : `${monthName(s.key, 'short')}, ${monthName(s.key, 'long')}: no data`}
               title={s.data ? `In ${money(s.data.income)} · Out ${money(s.data.spending)}` : 'No data'}
               className="min-w-0 flex-1 rounded-lg pt-1 aria-pressed:bg-lilac disabled:opacity-40">
               <span className="flex h-32 items-end justify-center gap-0.5 border-b border-ink/15">

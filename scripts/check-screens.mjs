@@ -16,8 +16,18 @@ page.on('request', (r) => {
 })
 page.on('dialog', (d) => d.accept())
 
+// With SHOTS=1, print small pictures of the main screens into the log for design review.
+const wanted = /^(first visit|guest home|security page|personal more|empty home|lock screen|personal (home|upload|transactions|insights|more|whatif-2026|report-2026|wrapped slide [18]|insights opened))$/
+async function shot(name) {
+  if (!process.env.SHOTS || !wanted.test(name)) return
+  const image = await page.screenshot({ type: 'jpeg', quality: 55, fullPage: true })
+  const text = image.toString('base64')
+  for (let i = 0; i < text.length; i += 4000) console.log(`SHOT|${name.replaceAll(' ', '_')}|${text.slice(i, i + 4000)}`)
+}
+
 async function check(name) {
   await page.waitForTimeout(400)
+  await shot(name)
   const wide = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
   if (wide > 0) problems.push(`${name}: page scrolls sideways by ${wide}px`)
   const small = await page.evaluate(() =>

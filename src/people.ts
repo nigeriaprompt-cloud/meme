@@ -139,6 +139,6 @@ export const walletMoves = (entries: Activity[]) =>
 export const sent = <T extends Activity>(entries: T[]) => entries.filter((e) => e.direction === 'out' && paidSomeone(e))
 
 /** The payments of one day, added up by who was paid, biggest first. */
-export function dayPeople(entries: Activity[], date: string) {
-  return people(entries.filter((e) => e.date === date), 'out').sort((a, b) => b.total - a.total)
+export function dayPeople(entries: Activity[], date: string, direction: Entry['direction'] = 'out') {
+  return people(entries.filter((e) => e.date === date), direction).sort((a, b) => b.total - a.total)
 }

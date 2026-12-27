@@ -159,7 +159,6 @@ try {
   await page.getByRole('button', { name: 'Add a profile' }).click()
   await createProfile('Sample Shop', 'Business')
   await page.getByText('Sample Shop').first().waitFor()
-  await page.getByRole('button', { name: 'Use' }).click().catch(() => {})
   await importSample('business-2026.xlsx', 'business')
   await screens('business')
   await go('home')

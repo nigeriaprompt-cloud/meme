@@ -13,5 +13,7 @@
 - 2026-12-27: step 5 done: categories (src/categories.ts), transaction list with search and filters,
   remembered corrections (rules table). Categories are computed when read; only user choices are
   stored, so use categorise() everywhere. "Own transfer" must be excluded in step 6.
+- 2026-12-27: step 6 done: calculation engine (src/calc.ts) with tests. Own transfers, savings and
+  loans are not income or spending. Refunds and reversals count as money in. No screens yet.
 
-**Next step:** 6
+**Next step:** 7

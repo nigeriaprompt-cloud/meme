@@ -21,7 +21,8 @@ type Rule = [category: string, pattern: RegExp, only?: 'in' | 'out']
 const common: Rule[] = [
   ['Bank charges', /\b(sms (alert|charge)\w*|stamp duty|emtl|electronic money transfer|sms fee|service (charge|fee)|transfer levy|vat on|(bank|nip|transfer|card|atm|account) (charge|fee)s?|maintenance (fee|charge)|card maint\w*|commission on turnover)\b/, 'out'],
   // OPay and similar apps move money between wallet and savings around each payment.
-  ['Own transfer', /\b(owealth (withdrawal|balance|deposit)|(to|from) owealth|auto ?save|spend and save|cashbox|safebox)\b/],
+  // Any wording that names the wallet counts, except interest it earns, which is real income.
+  ['Own transfer', /^(?!.*\b(interest|bonus|reward|earn\w*)\b).*(\bo ?wealth|\bowallet|\bauto ?save|\bspend and save\b|\bcashbox\b|\bsafebox\b)/],
   ['Own transfer', /\b(own (account|savings|wallet)|to self|self transfer)\b/],
   ['Cash withdrawal', /\b(atm|cash withdrawal|cash wdl)\b/, 'out'],
   ['Airtime & data', /\b(airtime|data (bundle|sub\w*|plan)|vtu|mtn|glo|airtel|9mobile|spectranet)\b/, 'out'],

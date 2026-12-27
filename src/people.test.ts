@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs'
 import Papa from 'papaparse'
 import { describe, expect, it } from 'vitest'
-import { totals } from './calc'
-import { categorise } from './categories'
+import { statementCheck, totals } from './calc'
+import { autoCategory, categorise } from './categories'
 import { detectMapping, parseRows, parseTime } from './import/parse'
 import { findDuplicates } from './import/validate'
 import { charges, counterparty, habits, monthlyTop, people, walletMoves } from './people'
@@ -35,6 +35,15 @@ describe('OPay-style sample', () => {
   it('does not count wallet moves', () => {
     expect(walletMoves(list)).toHaveLength(18)
     expect(totals(list)).toMatchObject({ income: 300_000_00, spending: 82_530_00 })
+  })
+  it('ties back to every line of the statement', () => {
+    expect(statementCheck(list)).toMatchObject({ allIn: 379_500_00, allOut: 382_530_00, difference: -3_030_00, surplus: 217_470_00 })
+  })
+  it('recognises other wallet wordings but keeps interest as income', () => {
+    for (const d of ['OWealth Withdraw(Transaction Payment)', 'O-wealth top up', 'Autosave']) {
+      expect(autoCategory('personal', d, 'in')).toBe('Own transfer')
+    }
+    expect(autoCategory('personal', 'OWealth Interest Earned', 'in')).toBe('Other income')
   })
   it('ranks people', () => {
     const [first, second] = people(list, 'out')

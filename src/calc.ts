@@ -90,3 +90,20 @@ export const largest = <T extends Entry>(entries: T[], direction: Entry['directi
     .slice(0, n)
 
 export const isSpending = (e: Entry) => e.direction === 'out' && !notEarnedOrSpent[e.category]
+
+/**
+ * Ties the app's figures to the statement: every line in and out, the part that only moved
+ * between the person's own pots, and what is left to count as income and spending.
+ */
+export function statementCheck(entries: Entry[]) {
+  const t = totals(entries)
+  const all = (direction: Entry['direction']) =>
+    entries.filter((e) => e.direction === direction).reduce((sum, e) => sum + e.amountMinor, 0)
+  const allIn = all('in')
+  const allOut = all('out')
+  return {
+    allIn, allOut, difference: allIn - allOut,
+    movedIn: allIn - t.income, movedOut: allOut - t.spending,
+    income: t.income, spending: t.spending, surplus: t.surplus,
+  }
+}

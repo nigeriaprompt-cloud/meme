@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { byCategory, inYear, monthly, totals, years } from './calc'
 import type { Profile } from './db'
 import HomeHabits from './HomeHabits'
+import StatementCheck from './StatementCheck'
 import { useEntries } from './useEntries'
 
 const card = 'mt-4 rounded-3xl border border-lilac bg-white p-5 shadow-sm'
@@ -89,6 +90,8 @@ export default function Dashboard({ profile, onYear }: { profile: Profile; onYea
           </dl>
         )}
       </section>
+
+      <StatementCheck entries={rows} money={money} />
 
       <HomeHabits entries={rows} money={money} />
 

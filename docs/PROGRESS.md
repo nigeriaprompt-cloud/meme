@@ -65,4 +65,8 @@
   statements (old imports must be re-imported). The OPay layout is based on public descriptions, not
   yet checked against a real export.
 
+- 2026-12-27: owner says Left over (about ₦2m) does not match their OPay statement (about ₦4m in,
+  ₦4m out). Added a statement check on Home and broader wallet wording. Real cause NOT confirmed:
+  needs their OPay description wording and the check's figures.
+
 **Next step:** 12 (year-over-year comparison), then 16 (shareable cards); both were skipped.

@@ -13,3 +13,5 @@ Money in 300000.00, spending 82530.00 (wallet moves left out).
 opay-two-accounts-2026.xlsx (scripts/make-opay-sample.py): invented wallet and savings sheets with 317
 auto-saves. External income 322628.60, external spending 254950.00, put into savings 322508.60, taken
 out 254950.00, interest 120.00, savings closing balance 367718.60.
+
+opay-wallet-only-2026.xlsx (synthetic): wallet only; income 10000.00, spending 3000.00, closing balance 8000.00.

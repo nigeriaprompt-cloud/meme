@@ -79,4 +79,9 @@
   "Unmatched". Fixture is invented: never commit a real statement. Older imports must be deleted and
   imported again. Open: transfers in the holder's own name and bank names such as CARBON read as loans.
 
+- 2026-12-27: OPay adapter (src/import/opay.ts) detects what a file holds: wallet only, savings only,
+  both, several sections per sheet, or no metadata. One-sided pot lines are "Unmatched". Tests are
+  synthetic (src/import/opay.test.ts). Not supported: PDF, .xls, password-protected files, layouts
+  with non-English headings. The older OPay wording rule in src/categories.ts still applies to all banks.
+
 **Next step:** 12 (year-over-year comparison), then 16 (shareable cards); both were skipped.

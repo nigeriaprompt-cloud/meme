@@ -24,6 +24,8 @@ export interface ParsedRow {
   balanceMinor?: number
   account?: string // the statement's own name for the account, e.g. "Savings Account"
   ref?: string // transaction reference
+  bank?: 'opay' // set by a bank's own adapter
+  owner?: string // account holder, when the statement names one
 }
 
 export interface Skipped {
@@ -35,10 +37,10 @@ const text = (c: Cell) => (c == null ? '' : String(c)).trim()
 const norm = (c: Cell) => text(c).toLowerCase().replace(/\(.*?\)/g, ' ').replace(/[^a-z]+/g, ' ').trim()
 
 const names = {
-  date: ['date', 'transaction date', 'trans date', 'txn date', 'date time', 'trans time', 'transaction time', 'posting date', 'posted date', 'value date'],
+  date: ['date', 'transaction date', 'trans date', 'txn date', 'date time', 'trans time', 'transaction time', 'posting date', 'posted date', 'value date', 'transaction date time'],
   description: ['description', 'narration', 'details', 'transaction details', 'particulars', 'remarks', 'memo', 'payee'],
-  debit: ['debit', 'debits', 'debit amount', 'withdrawal', 'withdrawals', 'money out', 'paid out', 'expense'],
-  credit: ['credit', 'credits', 'credit amount', 'deposit', 'deposits', 'lodgement', 'money in', 'paid in', 'income'],
+  debit: ['debit', 'debits', 'debit amount', 'withdrawal', 'withdrawals', 'money out', 'paid out', 'expense', 'amount out', 'debit amt', 'dr amount', 'outflow'],
+  credit: ['credit', 'credits', 'credit amount', 'deposit', 'deposits', 'lodgement', 'money in', 'paid in', 'income', 'amount in', 'credit amt', 'cr amount', 'inflow'],
   amount: ['amount', 'transaction amount', 'value'],
   type: ['type', 'transaction type', 'dr cr', 'cr dr', 'debit credit'],
   balance: ['balance', 'running balance', 'balance after', 'closing balance', 'available balance'],

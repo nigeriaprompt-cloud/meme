@@ -44,12 +44,17 @@ export default function Accounts({ profileId, rows, all, period, money }: {
           <Row label="Put into savings" value={money(m.deposits)} />
           <Row label="Taken out of savings" value={money(m.withdrawals)} />
           <Row label="Interest earned (part of income)" value={money(m.interest)} />
+          <Row label="Refunds (part of income)" value={money(m.refunds)} />
+          <Row label="Bank fees (part of spending)" value={money(m.fees)} />
+          <Row label="Loans received (not income)" value={money(t.borrowed)} />
+          <Row label="Loan repayments (not spending)" value={money(t.repaid)} />
+          <Row label="Reversed payments (not counted)" value={money(t.reversedIn)} />
           <Row label={`Unmatched lines (${m.unmatched.length})`} value={money(m.unmatched.reduce((s, r) => s + r.amountMinor, 0))} />
         </dl>
         {m.unmatched.length > 0 && (
           <p className="mt-2 rounded-xl bg-lilac p-3 text-sm">
-            Unmatched lines have no partner in another account, so they are not counted as income or spending.
-            Upload a statement that includes both your wallet and savings sheets.
+            These look like moves to or from your own savings, but only one side is here, so they are unconfirmed and
+            not counted as income or spending. If you have the other account's statement, upload it too.
           </p>
         )}
         {m.ownName.length > 0 && (
@@ -77,7 +82,7 @@ export default function Accounts({ profileId, rows, all, period, money }: {
               {m.matches.slice(0, shown).map((p, i) => (
                 <li key={i} className="py-2">
                   <p className="flex justify-between gap-3 font-medium">
-                    <span>{p.kind === 'accounts' ? 'Same reference and amount' : 'Same amount, within two minutes'}</span>
+                    <span>{p.kind === 'accounts' ? 'Same reference and amount' : p.kind === 'wording' ? 'Same wording, amount and time' : 'Savings pots: same amount and time'}</span>
                     <span>{money(p.out.amountMinor)}</span>
                   </p>
                   <p className="break-words">Out: {line(p.out)}</p>

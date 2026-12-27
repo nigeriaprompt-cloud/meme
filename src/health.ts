@@ -32,7 +32,7 @@ const clamp = (n: number) => Math.min(1, Math.max(0, n))
 const percent = (n: number) => `${Math.round(n * 100)}%`
 
 // Transfers to the user's own savings are categorised "Own transfer", so look at the narration too.
-const isSaving = (e: HealthEntry) =>
+export const isSaving = (e: HealthEntry) =>
   e.category === 'Savings & investment' ||
   (e.category === 'Own transfer' && /saving|piggyvest|cowrywise/i.test(e.description))
 

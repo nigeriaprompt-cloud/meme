@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import Ask from './Ask'
 import { inYear, years } from './calc'
 import type { Profile } from './db'
 import HealthCard from './Health'
@@ -41,6 +42,7 @@ export default function Insights({ profile }: { profile: Profile }) {
         {available.map((y) => <option key={y}>{y}</option>)}
       </select>
       <HealthCard mode={profile.mode} entries={inYear(all, year)} />
+      <Ask key={year} year={year} entries={inYear(all, year)} money={(minor) => format.format(minor / 100)} />
       <p role="status" className="mt-3 text-sm text-ink/70">
         {found.length} {found.length === 1 ? 'finding' : 'findings'}. These are things to check, not proof of a problem.
       </p>

@@ -32,4 +32,7 @@
 - 2026-12-27: step 13 done: health score and personality (src/health.ts, weights and targets at the
   top), shown on Insights. Step 12 was skipped at the owner's request. Tests not run via npm.
 
-**Next step:** 14 (step 12, year-over-year comparison, is still to do)
+- 2026-12-27: step 14 done: quick question buttons on Insights (src/questions.ts, src/Ask.tsx),
+  for a month or the year. npm test and the build have not been run for steps 11, 13 and 14.
+
+**Next step:** 15 (step 12, year-over-year comparison, is still to do)

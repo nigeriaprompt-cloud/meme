@@ -24,3 +24,5 @@ jobs:
           npm run preview -- --port 4173 --strictPort &
           timeout 30 sh -c 'until curl -sf http://localhost:4173 >/dev/null; do sleep 1; done'
           node scripts/check-screens.mjs
+        env:
+          SHOTS: ${{ github.event_name == 'pull_request' && '1' || '' }}

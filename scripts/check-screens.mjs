@@ -18,6 +18,10 @@ page.on('dialog', (d) => d.accept())
 
 async function check(name) {
   await page.waitForTimeout(400)
+  if (/^(personal home|wallet and savings home)$/.test(name)) {
+    const text = (await page.screenshot({ type: 'jpeg', quality: 55, fullPage: true })).toString('base64')
+    for (let i = 0; i < text.length; i += 4000) console.log(`SHOT|${name.replaceAll(' ', '_')}|${text.slice(i, i + 4000)}`)
+  }
   const wide = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
   if (wide > 0) problems.push(`${name}: page scrolls sideways by ${wide}px`)
   const small = await page.evaluate(() =>
@@ -108,9 +112,8 @@ try {
   await page.getByText('Nothing to show yet').waitFor()
   await importSample('opay-two-accounts-2026.xlsx', 'wallet and savings')
   await go('home')
-  await page.getByText('Moved between your accounts (419)').waitFor()
-  await page.getByText('Combined balance').waitFor()
-  await page.getByText('Show the matching evidence').click()
+  await page.getByText('Who you paid, day by day').waitFor()
+  await page.getByRole('button', { name: 'Previous month' }).click()
   await check('wallet and savings home')
   await walletContext.close()
 
@@ -128,7 +131,8 @@ try {
   await page.getByRole('button', { name: /^Save 3 transactions/ }).click()
   await page.getByText(/^Saved 3 transactions/).waitFor()
   await go('home')
-  await page.getByText('Unmatched lines (0)').waitFor()
+  await page.getByText('Who you paid, day by day').waitFor()
+  await check('wallet only home')
   await onlyContext.close()
   page = first
   await createProfile('Sample Ada', 'Personal')

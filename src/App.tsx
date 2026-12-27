@@ -10,6 +10,7 @@ import Settings from './Settings'
 import Transactions from './Transactions'
 import Upload from './Upload'
 import { useProfiles } from './useProfiles'
+import Wrapped from './Wrapped'
 
 function usePage() {
   const [hash, setHash] = useState(location.hash)
@@ -19,7 +20,12 @@ function usePage() {
     return () => removeEventListener('hashchange', onChange)
   }, [])
   const report = hash.match(/^#report-(\d{4})$/)
-  return { page: pages.find((p) => `#${p.id}` === hash) ?? pages[0], reportYear: report ? Number(report[1]) : undefined }
+  const wrapped = hash.match(/^#wrapped-(\d{4})$/)
+  return {
+    page: pages.find((p) => `#${p.id}` === hash) ?? pages[0],
+    reportYear: report ? Number(report[1]) : undefined,
+    wrappedYear: wrapped ? Number(wrapped[1]) : undefined,
+  }
 }
 
 function Icon({ d }: { d: string }) {
@@ -32,7 +38,7 @@ function Icon({ d }: { d: string }) {
 }
 
 export default function App() {
-  const { page, reportYear } = usePage()
+  const { page, reportYear, wrappedYear } = usePage()
   const data = useProfiles()
   const activeId = data?.active?.id
   const saved = useLiveQuery(
@@ -42,6 +48,8 @@ export default function App() {
   useEffect(() => {
     document.title = `${page.label} · MEME`
   }, [page])
+
+  if (wrappedYear && data?.active) return <Wrapped key={data.active.id} profile={data.active} year={wrappedYear} />
 
   return (
     <div className="min-h-dvh md:pl-60 print:pl-0">

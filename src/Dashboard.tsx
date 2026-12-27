@@ -63,6 +63,9 @@ export default function Dashboard({ profile }: { profile: Profile }) {
         </select>
       </div>
 
+      <a href={`#wrapped-${year}`} className="mt-4 block rounded-xl bg-rose py-3 text-center font-semibold text-white">
+        Play your {year} MEME Wrapped
+      </a>
       <a href={`#report-${year}`} className="mt-4 block rounded-xl bg-plum py-3 text-center font-semibold text-white">
         {year} annual report (PDF)
       </a>

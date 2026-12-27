@@ -35,4 +35,7 @@
 - 2026-12-27: step 14 done: quick question buttons on Insights (src/questions.ts, src/Ask.tsx),
   for a month or the year. npm test and the build have not been run for steps 11, 13 and 14.
 
-**Next step:** 15 (step 12, year-over-year comparison, is still to do)
+- 2026-12-27: step 15 done: MEME Wrapped story slides at #wrapped-YEAR (src/wrapped.ts,
+  src/Wrapped.tsx), opened from Home. Manual Next/Back. npm test and the build not yet run.
+
+**Next step:** 16 (step 12, year-over-year comparison, is still to do)

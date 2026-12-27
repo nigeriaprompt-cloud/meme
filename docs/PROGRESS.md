@@ -17,5 +17,7 @@
   loans are not income or spending. Refunds and reversals count as money in. No screens yet.
 - 2026-12-27: step 7 done: Home dashboard (src/Dashboard.tsx): year/month view, monthly chart,
   category bars. Chart colours plum and #e0669a passed a colour-blind check.
+- 2026-12-27: step 8 done: annual report at #report-YEAR (src/Report.tsx), PDF through the browser's
+  print dialog. Computed live, so the planned reports table is not needed.
 
-**Next step:** 8
+**Next step:** 9

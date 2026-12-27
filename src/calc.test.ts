@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import Papa from 'papaparse'
 import { readSheet } from 'read-excel-file/node'
 import { describe, expect, it } from 'vitest'
-import { byCategory, inYear, monthly, totals, years, type Entry } from './calc'
+import { byCategory, inYear, largest, monthly, totals, years, type Entry } from './calc'
 import { categorise } from './categories'
 import type { Mode } from './db'
 import { detectMapping, parseRows, type Cell } from './import/parse'
@@ -53,6 +53,9 @@ describe('rules', () => {
     expect(monthly(list).map((m) => [m.month, m.count])).toEqual([['2025-11', 1], ['2025-12', 0], ['2026-01', 0], ['2026-02', 1]])
     expect(years(list)).toEqual([2026, 2025])
     expect(inYear(list, 2025)).toHaveLength(1)
+  })
+  it('lists the largest spending, leaving out own transfers', () => {
+    expect(largest(personal(), 'out', 3).map((e) => e.amountMinor)).toEqual([8_000_000, 8_000_000, 8_000_000])
   })
   it('handles no data', () => {
     expect(monthly([])).toEqual([])

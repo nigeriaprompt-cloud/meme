@@ -1,23 +1,18 @@
-import { useLiveQuery } from 'dexie-react-hooks'
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { byCategory, inYear, monthly, totals, years } from './calc'
-import { categorise } from './categories'
-import { db, type Profile } from './db'
+import type { Profile } from './db'
+import { useEntries } from './useEntries'
 
 const card = 'mt-4 rounded-3xl border border-lilac bg-white p-5 shadow-sm'
 const monthName = (ym: string, month: 'short' | 'long' | 'narrow') =>
   new Date(`${ym}-01T00:00:00Z`).toLocaleDateString('en-GB', { month, timeZone: 'UTC' })
 
 export default function Dashboard({ profile }: { profile: Profile }) {
-  const stored = useLiveQuery(async () => ({
-    rows: await db.transactions.where('profileId').equals(profile.id).toArray(),
-    rules: await db.rules.where('profileId').equals(profile.id).toArray(),
-  }), [profile.id])
-  const all = useMemo(() => (stored ? categorise(profile.mode, stored.rows, stored.rules) : []), [stored, profile.mode])
+  const all = useEntries(profile)
   const [pickedYear, setYear] = useState<number>()
   const [month, setMonth] = useState('')
 
-  if (!stored) return <p role="status" className="mt-10 text-center text-ink/70">Loading…</p>
+  if (!all) return <p role="status" className="mt-10 text-center text-ink/70">Loading…</p>
   if (!all.length) {
     return (
       <section className="mt-6 rounded-3xl border border-lilac bg-white px-6 py-12 text-center">
@@ -67,6 +62,10 @@ export default function Dashboard({ profile }: { profile: Profile }) {
           {slots.filter((s) => s.data).map((s) => <option key={s.key} value={s.key}>{monthName(s.key, 'long')}</option>)}
         </select>
       </div>
+
+      <a href={`#report-${year}`} className="mt-4 block rounded-xl bg-plum py-3 text-center font-semibold text-white">
+        {year} annual report (PDF)
+      </a>
 
       <section className={card} aria-live="polite">
         <h2 className="text-sm font-medium text-ink/70">{result} in {period}</h2>

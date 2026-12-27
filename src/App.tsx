@@ -4,6 +4,7 @@ import Dashboard from './Dashboard'
 import { db } from './db'
 import { pages } from './pages'
 import ProfileForm from './ProfileForm'
+import Report from './Report'
 import Settings from './Settings'
 import Transactions from './Transactions'
 import Upload from './Upload'
@@ -16,7 +17,8 @@ function usePage() {
     addEventListener('hashchange', onChange)
     return () => removeEventListener('hashchange', onChange)
   }, [])
-  return pages.find((p) => `#${p.id}` === hash) ?? pages[0]
+  const report = hash.match(/^#report-(\d{4})$/)
+  return { page: pages.find((p) => `#${p.id}` === hash) ?? pages[0], reportYear: report ? Number(report[1]) : undefined }
 }
 
 function Icon({ d }: { d: string }) {
@@ -29,7 +31,7 @@ function Icon({ d }: { d: string }) {
 }
 
 export default function App() {
-  const page = usePage()
+  const { page, reportYear } = usePage()
   const data = useProfiles()
   const activeId = data?.active?.id
   const saved = useLiveQuery(
@@ -41,9 +43,9 @@ export default function App() {
   }, [page])
 
   return (
-    <div className="min-h-dvh md:pl-60">
+    <div className="min-h-dvh md:pl-60 print:pl-0">
       <nav aria-label="Main"
-        className="fixed inset-x-0 bottom-0 z-10 border-t border-lilac bg-white pb-[env(safe-area-inset-bottom)] md:inset-y-0 md:right-auto md:w-60 md:border-r md:border-t-0 md:p-4">
+        className="print:hidden fixed inset-x-0 bottom-0 z-10 border-t border-lilac bg-white pb-[env(safe-area-inset-bottom)] md:inset-y-0 md:right-auto md:w-60 md:border-r md:border-t-0 md:p-4">
         <p className="mb-8 hidden px-3 text-2xl font-extrabold text-plum md:block">MEME</p>
         <ul className="flex md:flex-col md:gap-1">
           {pages.map((p) => (
@@ -58,10 +60,10 @@ export default function App() {
         </ul>
       </nav>
 
-      <main key={page.id} className="mx-auto max-w-3xl animate-rise px-4 pt-6 pb-28 md:px-8 md:pt-10">
-        <p className="font-extrabold text-plum md:hidden">MEME</p>
-        <h1 className="mt-2 text-2xl font-bold">{page.title}</h1>
-        {data?.active && (
+      <main key={page.id} className="mx-auto max-w-3xl animate-rise px-4 pt-6 pb-28 md:px-8 md:pt-10 print:max-w-none print:animate-none print:p-0">
+        <p className="font-extrabold text-plum md:hidden print:block">MEME</p>
+        <h1 className="mt-2 text-2xl font-bold print:hidden">{reportYear ? 'Annual report' : page.title}</h1>
+        {data?.active && !reportYear && (
           <a href="#more" className="mt-2 inline-block max-w-full truncate rounded-full bg-lilac px-3 py-1 text-sm font-medium text-plum">
             {data.active.name} · {data.active.mode === 'personal' ? 'Personal' : 'Business'} · {data.active.currency}
           </a>
@@ -72,6 +74,8 @@ export default function App() {
           <p role="alert" className="mt-6 text-money-out">
             MEME cannot open storage in this browser. Try turning off private browsing, then reload.
           </p>
+        ) : reportYear && data.active ? (
+          <Report key={data.active.id} profile={data.active} year={reportYear} />
         ) : page.id === 'more' ? (
           <Settings profiles={data.profiles} active={data.active} />
         ) : page.id === 'home' && data.active ? (

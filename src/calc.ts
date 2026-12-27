@@ -81,3 +81,10 @@ export function byCategory(entries: Entry[], direction: Entry['direction']) {
   }
   return [...groups].map(([category, g]) => ({ category, ...g })).sort((a, b) => b.amount - a.amount)
 }
+
+/** The biggest single items that count as income or spending. */
+export const largest = <T extends Entry>(entries: T[], direction: Entry['direction'], n: number) =>
+  entries
+    .filter((e) => e.direction === direction && !notEarnedOrSpent[e.category])
+    .sort((a, b) => b.amountMinor - a.amountMinor || a.date.localeCompare(b.date))
+    .slice(0, n)

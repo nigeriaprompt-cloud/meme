@@ -15,6 +15,11 @@
 body { background: var(--color-blush); color: var(--color-ink); }
 :focus-visible { outline: 3px solid var(--color-rose); outline-offset: 2px; }
 
+@media print {
+  @page { margin: 14mm; }
+  body { background: #fff; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }

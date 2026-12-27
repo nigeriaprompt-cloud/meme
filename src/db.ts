@@ -1,4 +1,5 @@
 import Dexie, { type EntityTable } from 'dexie'
+import { payeeKey, type UserRule } from './categories'
 import type { Mapping, ParsedRow } from './import/parse'
 
 export type Mode = 'personal' | 'business'
@@ -36,6 +37,7 @@ export interface Transaction extends ParsedRow {
   id: number
   profileId: number
   importId: number
+  category?: string // set only when the user chooses one for this transaction
 }
 
 export const db = new Dexie('meme') as Dexie & {
@@ -43,11 +45,28 @@ export const db = new Dexie('meme') as Dexie & {
   settings: EntityTable<{ key: string; value: number }, 'key'>
   imports: EntityTable<ImportRecord, 'id'>
   transactions: EntityTable<Transaction, 'id'>
+  rules: EntityTable<UserRule & { id: number; profileId: number }, 'id'>
 }
 
 // Add tables or indexes in a new version() block; never edit a released one.
 db.version(1).stores({ profiles: '++id', settings: 'key' })
 db.version(2).stores({ imports: '++id, profileId', transactions: '++id, profileId, importId' })
+db.version(3).stores({ rules: '++id, profileId' })
+
+/** Saves a correction for one transaction, or for every similar one including future imports. */
+export function setCategory(t: Transaction, category: string, allSimilar: boolean) {
+  return db.transaction('rw', db.transactions, db.rules, async () => {
+    if (!allSimilar) return void (await db.transactions.update(t.id, { category }))
+    const match = payeeKey(t.description)
+    const same = (r: { direction: string }) => r.direction === t.direction
+    await db.rules.where('profileId').equals(t.profileId).filter((r) => same(r) && r.match === match).delete()
+    await db.rules.add({ profileId: t.profileId, match, direction: t.direction, category })
+    // Older one-off choices on these rows would otherwise override the new rule.
+    await db.transactions.where('profileId').equals(t.profileId)
+      .filter((r) => same(r) && payeeKey(r.description) === match)
+      .modify((r) => { delete r.category })
+  })
+}
 
 export function saveImport(profileId: number, fileName: string, columnMapping: Mapping, rows: ParsedRow[]) {
   return db.transaction('rw', db.imports, db.transactions, async () => {
@@ -74,7 +93,8 @@ export async function createProfile(data: Pick<Profile, 'name' | 'mode' | 'curre
 export const switchProfile = (id: number) => db.settings.put({ key: 'activeProfile', value: id })
 
 export const deleteProfile = (id: number) =>
-  db.transaction('rw', db.profiles, db.imports, db.transactions, async () => {
+  db.transaction('rw', [db.profiles, db.imports, db.transactions, db.rules], async () => {
+    await db.rules.where('profileId').equals(id).delete()
     await db.transactions.where('profileId').equals(id).delete()
     await db.imports.where('profileId').equals(id).delete()
     await db.profiles.delete(id)

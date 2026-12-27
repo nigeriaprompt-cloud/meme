@@ -1,0 +1,89 @@
+import type { Mode } from './db'
+import type { ParsedRow } from './import/parse'
+
+const shared = ['Bank charges', 'Cash withdrawal', 'Airtime & data', 'Loans', 'Own transfer', 'Transfers', 'Other']
+
+export const categories: Record<Mode, string[]> = {
+  personal: [
+    'Salary', 'Business & freelance', 'Other income', 'Rent & housing', 'Food & groceries', 'Eating out',
+    'Transport', 'Bills & utilities', 'Subscriptions', 'Shopping', 'Health', 'Education', 'Family & giving',
+    'Savings & investment', ...shared,
+  ],
+  business: [
+    'Sales', 'Other income', 'Stock & supplies', 'Salaries & wages', 'Rent', 'Power & fuel',
+    'Transport & logistics', 'Marketing', 'Software & subscriptions', 'Taxes', ...shared,
+  ],
+}
+
+type Rule = [category: string, pattern: RegExp, only?: 'in' | 'out']
+
+// First match wins, so specific rules come before general ones.
+const common: Rule[] = [
+  ['Bank charges', /\b(sms (alert|charge)\w*|stamp duty|emtl|transfer levy|vat on|(bank|nip|transfer|card|atm|account) (charge|fee)s?|maintenance (fee|charge)|card maint\w*|commission on turnover)\b/, 'out'],
+  ['Own transfer', /\b(own (account|savings|wallet)|to self|self transfer)\b/],
+  ['Cash withdrawal', /\b(atm|cash withdrawal|cash wdl)\b/, 'out'],
+  ['Airtime & data', /\b(airtime|data (bundle|sub\w*|plan)|vtu|mtn|glo|airtel|9mobile|spectranet)\b/, 'out'],
+  ['Loans', /\b(loan|fairmoney|carbon|branch international|renmoney)\b/],
+]
+
+const byMode: Record<Mode, Rule[]> = {
+  personal: [
+    ['Salary', /\b(salary|salaries|payroll|wages|allowee)\b/, 'in'],
+    ['Business & freelance', /\b(invoice|freelance|upwork|fiverr|sales)\b/, 'in'],
+    ['Other income', /\b(interest|dividend|refund|reversal|cashback)\b/, 'in'],
+    ['Savings & investment', /\b(piggyvest|cowrywise|risevest|bamboo|investment|savings|treasury|mutual fund)\b/],
+    ['Rent & housing', /\b(rent|landlord|caution fee|estate dues)\b/, 'out'],
+    ['Subscriptions', /\b(netflix|spotify|showmax|dstv|gotv|startimes|prime video|youtube|apple com|icloud|google one|subscription)\b/, 'out'],
+    ['Bills & utilities', /\b(ikedc|ekedc|aedc|phed|eedc|ibedc|phcn|electricity|prepaid meter|water bill|lawma|waste)\b/, 'out'],
+    ['Transport', /\b(uber|bolt|indrive|fuel|petrol|filling station|total ?energies|nnpc|transport|flight|air peace)\b/, 'out'],
+    ['Food & groceries', /\b(shoprite|spar|supermarket|grocer\w*|market|foodstuff|ebeano|justrite)\b/, 'out'],
+    ['Eating out', /\b(chicken republic|kfc|domino\w*|pizza|restaurant|eatery|cafe|chowdeck|glovo|kilimanjaro)\b/, 'out'],
+    ['Health', /\b(pharmacy|pharm|hospital|clinic|medical|lab|hmo)\b/, 'out'],
+    ['Education', /\b(school|tuition|university|course|udemy|coursera|waec|jamb)\b/, 'out'],
+    ['Shopping', /\b(jumia|konga|amazon|temu|shein|boutique|store|mall)\b/, 'out'],
+    ['Family & giving', /\b(mum|mom|dad|family|gift|tithe|offering|church|mosque|donation)\b/, 'out'],
+  ],
+  business: [
+    ['Sales', /\b(sales?|customer|invoice|pos settlement|paystack|flutterwave|moniepoint settlement)\b/, 'in'],
+    ['Other income', /\b(interest|refund|reversal|grant)\b/, 'in'],
+    ['Salaries & wages', /\b(salary|salaries|payroll|wages|staff)\b/, 'out'],
+    ['Stock & supplies', /\b(supplier|stock|inventory|purchase|wholesale|raw materials?)\b/, 'out'],
+    ['Rent', /\b(rent|landlord)\b/, 'out'],
+    ['Power & fuel', /\b(diesel|petrol|fuel|generator|ikedc|ekedc|aedc|phed|eedc|ibedc|phcn|electricity)\b/, 'out'],
+    ['Transport & logistics', /\b(logistics|delivery|dispatch|haulage|transport|uber|bolt|gig logistics)\b/, 'out'],
+    ['Marketing', /\b(advert\w*|facebook|meta ads|instagram|google ads|marketing|flyers?|printing)\b/, 'out'],
+    ['Software & subscriptions', /\b(software|subscription|hosting|domain|zoom|google workspace|microsoft)\b/, 'out'],
+    ['Taxes', /\b(tax|firs|lirs|vat remit\w*|paye|levy)\b/, 'out'],
+  ],
+}
+
+const words = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
+
+export function autoCategory(mode: Mode, description: string, direction: ParsedRow['direction']): string {
+  const d = words(description)
+  const hit = [...common, ...byMode[mode]].find(([, re, only]) => (!only || only === direction) && re.test(d))
+  if (hit) return hit[0]
+  return /\b(trf|transfer|nip|trsf)\b/.test(d) ? 'Transfers' : 'Other'
+}
+
+const months = /^(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*$/
+
+/** Identifies "the same payee" by dropping reference numbers and month names. Empty if nothing is left. */
+export const payeeKey = (description: string) =>
+  words(description).split(' ').filter((w) => !/\d/.test(w) && !months.test(w)).join(' ')
+
+export interface UserRule {
+  match: string
+  direction: ParsedRow['direction']
+  category: string
+}
+
+/** A choice on one transaction beats a remembered rule, which beats the automatic guess. */
+export function categorise<T extends ParsedRow & { category?: string }>(mode: Mode, rows: T[], rules: UserRule[]) {
+  const remembered = new Map(rules.map((r) => [`${r.direction}|${r.match}`, r.category]))
+  return rows.map((r) => ({
+    ...r,
+    category: r.category ?? remembered.get(`${r.direction}|${payeeKey(r.description)}`)
+      ?? autoCategory(mode, r.description, r.direction),
+  }))
+}

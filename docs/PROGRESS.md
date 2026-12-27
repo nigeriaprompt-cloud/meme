@@ -10,5 +10,8 @@
   only, no .xls) because the SheetJS CDN was blocked. 
 - 2026-12-27: step 4 done: duplicate review and balance/future-date warnings (src/import/validate.ts).
   Fingerprints are computed when comparing, not stored.
+- 2026-12-27: step 5 done: categories (src/categories.ts), transaction list with search and filters,
+  remembered corrections (rules table). Categories are computed when read; only user choices are
+  stored, so use categorise() everywhere. "Own transfer" must be excluded in step 6.
 
-**Next step:** 5
+**Next step:** 6

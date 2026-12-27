@@ -27,7 +27,7 @@ export default function WhatIf({ profile, year }: { profile: Profile; year: numb
         <p className="text-sm">You could keep</p>
         <p className="text-2xl font-bold break-words">{money(result.monthlySaving)} more a month</p>
         <p>{money(result.yearlySaving)} over 12 months</p>
-        <p className="mt-1 text-sm">Left over each month: {money(result.leftNow)} now, {money(result.leftThen)} with these cuts.</p>
+        <p className="mt-1 text-sm">Income minus spending each month: {money(result.leftNow)} now, {money(result.leftThen)} with these cuts.</p>
       </section>
 
       <ul className="mt-3 space-y-3">

@@ -30,7 +30,7 @@ export default function Report({ profile, year }: { profile: Profile; year: numb
   const unknown = rows.filter((r) => r.category === 'Other')
   const spendWord = profile.mode === 'business' ? 'Expenses' : 'Spending'
   const summary = ([
-    ['Money in', t.income], [spendWord, t.spending], [t.surplus < 0 ? 'Shortfall' : 'Left over', Math.abs(t.surplus)],
+    ['Money in', t.income], [spendWord, t.spending], [t.surplus < 0 ? 'Spending above income' : 'Income above spending', Math.abs(t.surplus)],
     ['Saved or invested', t.saved], ['Taken from savings', t.savingsWithdrawn],
     ['Loans received', t.borrowed], ['Loan repayments', t.repaid],
     ['Moved to own accounts', t.ownTransferOut], ['Received from own accounts', t.ownTransferIn],

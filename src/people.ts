@@ -7,7 +7,7 @@ import type { Entry } from './calc'
 export type Activity = Entry & { id: number; description: string; time?: string }
 
 const POSSIBLE_CHARGE_MAX = 100_00 // ₦100
-const NOT_PEOPLE = new Set(['Own transfer', 'Reversed', 'Bank charges', 'Cash withdrawal', 'Airtime & data'])
+const NOT_PEOPLE = new Set(['Unmatched', 'Own transfer', 'Reversed', 'Bank charges', 'Cash withdrawal', 'Airtime & data'])
 
 const sum = (list: Activity[]) => list.reduce((t, e) => t + e.amountMinor, 0)
 const median = (values: number[]) => {
@@ -91,7 +91,7 @@ export const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday',
 
 /** Counts every real transaction, both directions, leaving out wallet moves and charges. */
 export function habits(entries: Activity[]) {
-  const rows = entries.filter((e) => e.category !== 'Own transfer' && e.category !== 'Reversed' && e.category !== 'Bank charges' && !unclear(e))
+  const rows = entries.filter((e) => e.category !== 'Own transfer' && e.category !== 'Reversed' && e.category !== 'Unmatched' && e.category !== 'Bank charges' && !unclear(e))
   const days = [...group(rows, (e) => e.date)]
   const busiest = days.reduce<[string, number]>((best, [date, list]) => (list.length > best[1] ? [date, list.length] : best), ['', 0])
   const weekdays = WEEKDAYS.map((day, i) => ({ day, count: rows.filter((e) => new Date(`${e.date}T00:00:00Z`).getUTCDay() === i).length }))
@@ -116,7 +116,7 @@ const minutes = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.sl
  * payment. The second group is a guess and is kept separate.
  */
 export function charges(entries: Activity[]) {
-  const out = entries.filter((e) => e.direction === 'out' && e.category !== 'Own transfer' && e.category !== 'Reversed').sort(byDate)
+  const out = entries.filter((e) => e.direction === 'out' && e.category !== 'Own transfer' && e.category !== 'Reversed' && e.category !== 'Unmatched').sort(byDate)
   const named = out.filter((e) => e.category === 'Bank charges')
   const near = (a: Activity, b: Activity | undefined) =>
     !!b && b.date === a.date && b.category !== 'Bank charges' && b.amountMinor > POSSIBLE_CHARGE_MAX &&

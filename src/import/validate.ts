@@ -6,8 +6,9 @@ const key = (r: ParsedRow) =>
   [r.date, r.direction, r.amountMinor, r.description.toLowerCase().replace(/\s+/g, ' ').trim()].join('|')
 
 // Different times or balances mean two real transactions, even if everything else matches.
+const differ = (a?: string, b?: string) => !!a && !!b && a !== b
 const sameBalance = (a: ParsedRow, b: ParsedRow) =>
-  (!a.time || !b.time || a.time === b.time) && (a.balanceMinor === undefined || b.balanceMinor === undefined || a.balanceMinor === b.balanceMinor)
+  !differ(a.account, b.account) && !differ(a.ref, b.ref) && (!a.time || !b.time || a.time === b.time) && (a.balanceMinor === undefined || b.balanceMinor === undefined || a.balanceMinor === b.balanceMinor)
 
 /**
  * Marks each row: 'saved' if it matches an already imported transaction (each saved one

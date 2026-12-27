@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import Accounts from './Accounts'
 import { byCategory, inYear, monthly, totals, years } from './calc'
 import type { Profile } from './db'
 import HomeHabits from './HomeHabits'
@@ -46,11 +47,12 @@ export default function Dashboard({ profile, onYear }: { profile: Profile; onYea
   const period = selected ? `${monthName(selected, 'long')} ${year}` : String(year)
   const business = profile.mode === 'business'
   const spendWord = business ? 'Expenses' : 'Spending'
-  const result = business ? (t.surplus < 0 ? 'Shortfall' : 'Net') : t.surplus < 0 ? 'Overspent' : 'Left over'
+  const result = t.surplus < 0 ? 'Spending above income' : 'Income above spending'
+  const hasAccounts = yearRows.some((r) => r.account)
   const extras = [
     ['Saved or invested', t.saved], ['Taken from savings', t.savingsWithdrawn],
     ['Loans received', t.borrowed], ['Loan repayments', t.repaid],
-    ['Moved to own accounts', t.ownTransferOut], ['Received from own accounts', t.ownTransferIn],
+    ...(hasAccounts ? [] : [['Moved to own accounts', t.ownTransferOut], ['Received from own accounts', t.ownTransferIn]]),
   ].filter(([, v]) => v) as [string, number][]
 
   const select = 'rounded-xl border border-ink/20 bg-white px-3 py-2'
@@ -79,6 +81,7 @@ export default function Dashboard({ profile, onYear }: { profile: Profile; onYea
             </div>
           ))}
         </dl>
+        <p className="mt-3 text-sm text-white/80">This compares what came in with what went out. It is not your balance or your savings.</p>
         {extras.length > 0 && (
           <dl className="mt-4 space-y-1 border-t border-white/15 pt-3 text-sm">
             {extras.map(([label, v]) => (
@@ -91,7 +94,9 @@ export default function Dashboard({ profile, onYear }: { profile: Profile; onYea
         )}
       </section>
 
-      <StatementCheck entries={rows} money={money} />
+      <Accounts profileId={profile.id} rows={rows} all={all} period={period} money={money} />
+
+      {!hasAccounts && <StatementCheck entries={rows} money={money} />}
 
       <HomeHabits entries={rows} money={money} />
 
@@ -139,7 +144,7 @@ export default function Dashboard({ profile, onYear }: { profile: Profile; onYea
             <li key={m.month} className="py-2 text-sm">
               <p className="font-medium">{monthName(m.month, 'long')}</p>
               <dl className="mt-1 space-y-0.5">
-                {([['Money in', m.income], [spendWord, m.spending], [m.surplus < 0 ? 'Shortfall' : 'Left over', Math.abs(m.surplus)]] as const).map(([label, v]) => (
+                {([['Money in', m.income], [spendWord, m.spending], [m.surplus < 0 ? 'Spending above income' : 'Income above spending', Math.abs(m.surplus)]] as const).map(([label, v]) => (
                   <div key={label} className="flex justify-between gap-3">
                     <dt className="text-ink/70">{label}</dt>
                     <dd>{money(v)}</dd>

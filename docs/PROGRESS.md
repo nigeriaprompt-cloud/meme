@@ -72,4 +72,11 @@
 - 2026-12-27: reversed payments (category "Reversed") no longer count as income and spending.
   PalmPay, Moniepoint and Kuda layouts are not checked against real exports.
 
+- 2026-12-27: wallet + savings reconciliation. Cause of inflated income: only the first sheet was
+  read, so wallet lines "Withdrawal and Payment" (money coming back from savings) counted as income.
+  Now every sheet is read, accounts are checked (opening + credits - debits = closing), lines are
+  matched by reference, amount and date (src/reconcile.ts), and pot wording with no partner is
+  "Unmatched". Fixture is invented: never commit a real statement. Older imports must be deleted and
+  imported again. Open: transfers in the holder's own name and bank names such as CARBON read as loans.
+
 **Next step:** 12 (year-over-year comparison), then 16 (shareable cards); both were skipped.

@@ -1,0 +1,20 @@
+@import "tailwindcss";
+
+@theme {
+  --color-plum: #6d2e8c;
+  --color-rose: #c2376b;
+  --color-lilac: #ebddf5;
+  --color-blush: #fff8fa;
+  --color-ink: #2a1b2e;
+  --color-money-in: #17795e;
+  --color-money-out: #b4434e;
+  --animate-rise: rise 250ms ease-out both;
+  @keyframes rise { from { opacity: 0; transform: translateY(8px); } }
+}
+
+body { background: var(--color-blush); color: var(--color-ink); }
+:focus-visible { outline: 3px solid var(--color-rose); outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

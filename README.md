@@ -3,7 +3,11 @@
 Financial analysis and decision support for individuals and businesses.
 Upload a year of transactions (Excel or CSV) and get clear analysis and advice.
 
-**Status:** planning complete, no app code yet.
+**Status:** step 1 done (app shell).
+
+Run locally: `npm install`, then `npm run dev`.
+
+Deploy: on vercel.com choose Add New, Project, import `meme`, then Deploy.
 
 - [Requirements](docs/REQUIREMENTS.md)
 - [Technical plan and data schema](docs/PLAN.md)

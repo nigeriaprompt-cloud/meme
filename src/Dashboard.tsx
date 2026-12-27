@@ -98,13 +98,13 @@ export default function Dashboard({ profile }: { profile: Profile }) {
         )}
       </section>
 
-      <section className={card}>
+      <section className={`${card} max-sm:px-3`}>
         <h2 className="font-semibold">Month by month, {year}</h2>
         <p className="mt-1 flex gap-4 text-sm text-ink/70">
           <span><span className="mr-1 inline-block size-3 rounded-sm bg-plum" />Money in (left)</span>
           <span><span className="mr-1 inline-block size-3 rounded-sm bg-[#e0669a]" />{spendWord} (right)</span>
         </p>
-        <div className="mt-3 flex gap-1">
+        <div className="mt-3 flex sm:gap-1">
           {slots.map((s) => (
             <button key={s.key} disabled={!s.data} aria-pressed={selected === s.key}
               onClick={() => setMonth(selected === s.key ? '' : s.key)}
@@ -133,7 +133,7 @@ export default function Dashboard({ profile }: { profile: Profile }) {
                 return (
                   <li key={c.category}>
                     <div className="flex justify-between gap-3 text-sm">
-                      <span className="font-medium">{c.category} <span className="font-normal text-ink/60">{share < 1 ? '<1' : Math.round(share)}%</span></span>
+                      <span className="font-medium">{c.category} <span className="font-normal text-ink/70">{share < 1 ? '<1' : Math.round(share)}%</span></span>
                       <span>{money(c.amount)}</span>
                     </div>
                     <div className="mt-1 h-2 rounded-full bg-blush">

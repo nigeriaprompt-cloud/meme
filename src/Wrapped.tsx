@@ -48,7 +48,7 @@ export default function Wrapped({ profile, year }: { profile: Profile; year: num
               {last && <a href={`#report-${year}`} className="mx-auto mt-6 animate-rise rounded-xl bg-white px-5 py-3 font-semibold text-plum">Open the annual report</a>}
             </div>
             <div className="flex justify-between gap-3">
-              <button type="button" disabled={index === 0} onClick={() => setAt(index - 1)} className={`${button} bg-white/20`}>Back</button>
+              <button type="button" disabled={index === 0} onClick={() => setAt(index - 1)} className={`${button} bg-black/30`}>Back</button>
               <button type="button" onClick={() => (last ? setAt(0) : setAt(index + 1))} className={`${button} flex-1 bg-white text-plum`}>
                 {last ? 'Play again' : 'Next'}
               </button>

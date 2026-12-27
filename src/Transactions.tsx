@@ -99,7 +99,7 @@ export default function Transactions({ profile }: { profile: Profile }) {
                 {open === t.id && (
                   <div className="animate-rise space-y-2 bg-blush px-4 py-3">
                     {matches > 1 && (
-                      <label className="flex items-center gap-2 text-sm">
+                      <label className="flex items-center gap-2 py-1.5 text-sm">
                         <input type="checkbox" className="size-5 accent-plum" checked={similar} onChange={(e) => setSimilar(e.target.checked)} />
                         Apply to all {matches} similar, and remember it
                       </label>

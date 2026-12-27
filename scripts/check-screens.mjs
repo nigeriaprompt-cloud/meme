@@ -18,10 +18,6 @@ page.on('dialog', (d) => d.accept())
 
 async function check(name) {
   await page.waitForTimeout(400)
-  if (/^(personal home|wallet and savings home)$/.test(name)) {
-    const text = (await page.screenshot({ type: 'jpeg', quality: 55, fullPage: true })).toString('base64')
-    for (let i = 0; i < text.length; i += 4000) console.log(`SHOT|${name.replaceAll(' ', '_')}|${text.slice(i, i + 4000)}`)
-  }
   const wide = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
   if (wide > 0) problems.push(`${name}: page scrolls sideways by ${wide}px`)
   const small = await page.evaluate(() =>

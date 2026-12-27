@@ -66,7 +66,7 @@ export default function Dashboard({ profile, onYear }: { profile: Profile; onYea
         <h2 className="text-sm font-medium tracking-wide text-white/80">You sent in {period}</h2>
         <p key={period} className="mt-1 animate-rise text-4xl font-bold break-words">{money(total)}</p>
         <p className="mt-2 text-sm text-white/80">
-          {paid.length} payments to {people(paid, 'out').length} people and places, on {days} {days === 1 ? 'day' : 'days'}
+          {paid.length} {paid.length === 1 ? 'payment' : 'payments'} to {people(paid, 'out').length} {people(paid, 'out').length === 1 ? 'person or place' : 'people and places'}, on {days} {days === 1 ? 'day' : 'days'}
         </p>
         <dl className="mt-4 grid grid-cols-2 gap-3">
           {([['Airtime & data', airtime], ['Bank charges', fees]] as const).map(([label, v]) => (

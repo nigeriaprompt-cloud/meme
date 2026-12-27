@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import Papa from 'papaparse'
 import { describe, expect, it } from 'vitest'
-import { statementCheck, totals } from './calc'
+import { monthly, statementCheck, totals } from './calc'
 import { autoCategory, categorise } from './categories'
 import { detectMapping, parseRows, parseTime } from './import/parse'
 import { findDuplicates } from './import/validate'
@@ -38,6 +38,19 @@ describe('OPay-style sample', () => {
   })
   it('ties back to every line of the statement', () => {
     expect(statementCheck(list)).toMatchObject({ allIn: 379_500_00, allOut: 382_530_00, difference: -3_030_00, surplus: 217_470_00 })
+  })
+  it('cancels a reversed payment in both directions', () => {
+    const row = (date: string, description: string, direction: 'in' | 'out') => ({ date, description, direction, amountMinor: 500_00 })
+    const out = categorise('personal', [
+      row('2026-01-01', 'Transfer to ADA', 'out'), row('2026-01-02', 'Reversal of transfer to ADA', 'in'),
+      row('2026-01-10', 'Reversal', 'in'), row('2026-01-20', 'PalmPay Cashbox deposit', 'out'),
+    ], [])
+    expect(out.map((r) => r.category)).toEqual(['Reversed', 'Reversed', 'Other income', 'Own transfer'])
+    expect(totals(out)).toMatchObject({ income: 500_00, spending: 0 })
+  })
+  it('keeps wallet moves out of every month', () => {
+    expect(monthly(list).map((m) => [m.income, m.spending])).toEqual([
+      [100_000_00, 27_410_00], [100_000_00, 27_510_00], [100_000_00, 27_610_00]])
   })
   it('recognises other wallet wordings but keeps interest as income', () => {
     for (const d of ['OWealth Withdraw(Transaction Payment)', 'O-wealth top up', 'Autosave']) {

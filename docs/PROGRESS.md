@@ -69,4 +69,7 @@
   ₦4m out). Added a statement check on Home and broader wallet wording. Real cause NOT confirmed:
   needs their OPay description wording and the check's figures.
 
+- 2026-12-27: reversed payments (category "Reversed") no longer count as income and spending.
+  PalmPay, Moniepoint and Kuda layouts are not checked against real exports.
+
 **Next step:** 12 (year-over-year comparison), then 16 (shareable cards); both were skipped.

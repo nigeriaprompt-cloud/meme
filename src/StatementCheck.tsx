@@ -23,7 +23,7 @@ export default function StatementCheck({ entries, money }: { entries: Entry[]; m
     <section className="mt-4 rounded-3xl border border-lilac bg-white p-5 shadow-sm">
       <h2 className="font-semibold">Check against your statement</h2>
       {block('Every line in your file', c.allIn, c.allOut)}
-      {block('Your own money moving (wallet, savings, loans)', c.movedIn, c.movedOut)}
+      {block('Your own money moving (wallet, savings, loans, reversals)', c.movedIn, c.movedOut)}
       {block('Counted as income and spending', c.income, c.spending)}
       {gap !== 0 && (
         <p className="mt-3 rounded-xl bg-lilac p-3 text-sm">

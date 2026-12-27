@@ -23,6 +23,8 @@ export interface Totals {
   cashFlow: number
   ownTransferIn: number
   ownTransferOut: number
+  reversedIn: number
+  reversedOut: number
 }
 
 // Categories that move money without being income or spending.
@@ -30,12 +32,13 @@ const notEarnedOrSpent: Record<string, { in: keyof Totals; out: keyof Totals }> 
   'Own transfer': { in: 'ownTransferIn', out: 'ownTransferOut' },
   'Savings & investment': { in: 'savingsWithdrawn', out: 'saved' },
   Loans: { in: 'borrowed', out: 'repaid' },
+  Reversed: { in: 'reversedIn', out: 'reversedOut' },
 }
 
 export function totals(entries: Entry[]): Totals {
   const t: Totals = {
     count: entries.length, income: 0, spending: 0, surplus: 0, saved: 0, savingsWithdrawn: 0,
-    borrowed: 0, repaid: 0, cashFlow: 0, ownTransferIn: 0, ownTransferOut: 0,
+    borrowed: 0, repaid: 0, cashFlow: 0, ownTransferIn: 0, ownTransferOut: 0, reversedIn: 0, reversedOut: 0,
   }
   for (const e of entries) {
     const field = notEarnedOrSpent[e.category]?.[e.direction] ?? (e.direction === 'in' ? 'income' : 'spending')

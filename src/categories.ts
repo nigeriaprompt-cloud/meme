@@ -1,7 +1,7 @@
 import type { Mode } from './db'
 import type { ParsedRow } from './import/parse'
 
-const shared = ['Bank charges', 'Cash withdrawal', 'Airtime & data', 'Loans', 'Own transfer', 'Transfers', 'Other']
+const shared = ['Bank charges', 'Cash withdrawal', 'Airtime & data', 'Loans', 'Own transfer', 'Reversed', 'Transfers', 'Other']
 
 export const categories: Record<Mode, string[]> = {
   personal: [
@@ -22,7 +22,7 @@ const common: Rule[] = [
   ['Bank charges', /\b(sms (alert|charge)\w*|stamp duty|emtl|electronic money transfer|sms fee|service (charge|fee)|transfer levy|vat on|(bank|nip|transfer|card|atm|account) (charge|fee)s?|maintenance (fee|charge)|card maint\w*|commission on turnover)\b/, 'out'],
   // OPay and similar apps move money between wallet and savings around each payment.
   // Any wording that names the wallet counts, except interest it earns, which is real income.
-  ['Own transfer', /^(?!.*\b(interest|bonus|reward|earn\w*)\b).*(\bo ?wealth|\bowallet|\bauto ?save|\bspend and save\b|\bcashbox\b|\bsafebox\b)/],
+  ['Own transfer', /^(?!.*\b(interest|bonus|reward|earn\w*)\b).*(\bo ?wealth|\bowallet|\bauto ?save|\bspend (and )?save\b|\bcashbox\b|\bsafebox\b)/],
   ['Own transfer', /\b(own (account|savings|wallet)|to self|self transfer)\b/],
   ['Cash withdrawal', /\b(atm|cash withdrawal|cash wdl)\b/, 'out'],
   ['Airtime & data', /\b(airtime|data (bundle|sub\w*|plan)|vtu|mtn|glo|airtel|9mobile|spectranet)\b/, 'out'],
@@ -84,9 +84,37 @@ export interface UserRule {
 /** A choice on one transaction beats a remembered rule, which beats the automatic guess. */
 export function categorise<T extends ParsedRow & { category?: string }>(mode: Mode, rows: T[], rules: UserRule[]) {
   const remembered = new Map(rules.map((r) => [`${r.direction}|${r.match}`, r.category]))
-  return rows.map((r) => ({
+  return cancelReversals(rows, rows.map((r) => ({
     ...r,
     category: r.category ?? remembered.get(`${r.direction}|${payeeKey(r.description)}`)
       ?? autoCategory(mode, r.description, r.direction),
-  }))
+  })))
+}
+
+const REVERSAL = /\b(reversal|reversed|rvsl)\b/i
+const REVERSAL_DAYS = 3
+
+/**
+ * A failed payment shows as money out and then the same money back. When a line says it is a
+ * reversal and an equal debit came shortly before, neither is income or spending.
+ * Choices the user made are kept.
+ */
+function cancelReversals<T extends ParsedRow & { category: string }>(original: { category?: string }[], rows: T[]) {
+  const used = new Set<number>()
+  const at = (r: ParsedRow) => `${r.date} ${r.time ?? ''}`
+  rows.forEach((back, i) => {
+    if (back.direction !== 'in' || original[i].category || !REVERSAL.test(back.description)) return
+    let match = -1
+    rows.forEach((paid, j) => {
+      const age = (Date.parse(back.date) - Date.parse(paid.date)) / 86_400_000
+      if (paid.direction !== 'out' || used.has(j) || original[j].category || paid.amountMinor !== back.amountMinor) return
+      if (age < 0 || age > REVERSAL_DAYS || (back.time && paid.time && at(paid) > at(back))) return
+      if (match < 0 || at(paid) > at(rows[match])) match = j
+    })
+    if (match < 0) return
+    used.add(match)
+    rows[match] = { ...rows[match], category: 'Reversed' }
+    rows[i] = { ...back, category: 'Reversed' }
+  })
+  return rows
 }

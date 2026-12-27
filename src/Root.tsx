@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useState, type FormEvent } from 'react'
 import App from './App'
+import MusicButton from './MusicButton'
 import { deleteAllData, getVaultMeta, isUnlocked, unlock } from './db'
 
 const IDLE_LIMIT = 5 * 60 * 1000
@@ -47,6 +48,7 @@ function LockScreen({ onUnlock }: { onUnlock: () => void }) {
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-sm animate-rise flex-col justify-center px-6">
+      <MusicButton className="fixed top-3 right-3" />
       <p className="text-center text-3xl font-extrabold text-plum">MEME</p>
       <form onSubmit={submit} className="mt-6 rounded-3xl border border-lilac bg-white p-5">
         <label className="block font-medium">

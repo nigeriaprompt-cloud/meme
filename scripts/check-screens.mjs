@@ -105,11 +105,16 @@ try {
   await go('home')
   await page.getByRole('heading', { level: 1, name: 'Year 2026' }).waitFor()
   const music = page.getByRole('button', { name: 'Background music' })
+  const on = page.locator('button[aria-label="Background music"][aria-pressed="true"]')
+  const off = page.locator('button[aria-label="Background music"][aria-pressed="false"]')
+  await on.waitFor() // music is on until someone turns it off
+  await check('music on')
   await music.click()
-  await page.locator('button[aria-label="Background music"][aria-pressed="true"]').waitFor()
-  await check('music playing')
+  await off.waitFor()
+  await page.reload()
+  await off.waitFor() // the choice is remembered
   await music.click()
-  await page.locator('button[aria-label="Background music"][aria-pressed="false"]').waitFor()
+  await on.waitFor()
 
   await go('more')
   await page.getByRole('button', { name: 'Add a profile' }).click()

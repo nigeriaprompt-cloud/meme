@@ -56,4 +56,7 @@
 - 2026-12-27: owner requests, live on main: month names everywhere (src/dates.ts), monthly figures
   on Home, Home heading "Year YYYY", optional music button (src/sound.ts, made in the browser).
 
+- 2026-12-27: owner wants adventure music, on by default (src/theme.ts, src/sound.ts). It starts
+  at the first tap (browser rule); turning it off is remembered.
+
 **Next step:** 12 (year-over-year comparison), then 16 (shareable cards); both were skipped.

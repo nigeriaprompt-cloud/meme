@@ -1,0 +1,191 @@
+export type Cell = string | number | boolean | Date | null | undefined
+export type DateOrder = 'dmy' | 'mdy'
+export type AmountMode = 'split' | 'signed' | 'typed'
+
+export interface Mapping {
+  headerRow: number
+  mode: AmountMode
+  dateOrder: DateOrder
+  date: number
+  description: number
+  debit: number
+  credit: number
+  amount: number
+  type: number
+  balance: number
+}
+
+export interface ParsedRow {
+  date: string // YYYY-MM-DD
+  description: string
+  amountMinor: number
+  direction: 'in' | 'out'
+  balanceMinor?: number
+}
+
+export interface Skipped {
+  line: number
+  reason: string
+}
+
+const text = (c: Cell) => (c == null ? '' : String(c)).trim()
+const norm = (c: Cell) => text(c).toLowerCase().replace(/\(.*?\)/g, ' ').replace(/[^a-z]+/g, ' ').trim()
+
+const names = {
+  date: ['date', 'transaction date', 'trans date', 'txn date', 'posting date', 'posted date', 'value date'],
+  description: ['description', 'narration', 'details', 'transaction details', 'particulars', 'remarks', 'memo', 'payee'],
+  debit: ['debit', 'debits', 'debit amount', 'withdrawal', 'withdrawals', 'money out', 'paid out', 'expense'],
+  credit: ['credit', 'credits', 'credit amount', 'deposit', 'deposits', 'lodgement', 'money in', 'paid in', 'income'],
+  amount: ['amount', 'transaction amount', 'value'],
+  type: ['type', 'transaction type', 'dr cr', 'cr dr', 'debit credit'],
+  balance: ['balance', 'running balance', 'closing balance', 'available balance'],
+}
+
+type Field = keyof typeof names
+
+// Earlier names win, so "Transaction Date" is preferred over "Value Date".
+function findColumn(header: Cell[], field: Field) {
+  const cells = header.map(norm)
+  for (const name of names[field]) {
+    const i = cells.indexOf(name)
+    if (i >= 0) return i
+  }
+  return -1
+}
+
+export function findHeaderRow(rows: Cell[][]) {
+  let best = 0
+  let bestScore = 0
+  rows.slice(0, 30).forEach((row, i) => {
+    const score = (Object.keys(names) as Field[]).filter((f) => findColumn(row, f) >= 0).length
+    if (score > bestScore) [best, bestScore] = [i, score]
+  })
+  return best
+}
+
+export function detectDateOrder(values: Cell[]): DateOrder {
+  for (const v of values) {
+    const m = text(v).match(/^(\d{1,2})[/.-](\d{1,2})[/.-]\d{2,4}/)
+    if (m && +m[1] > 12) return 'dmy'
+    if (m && +m[2] > 12) return 'mdy'
+  }
+  return 'dmy'
+}
+
+export function detectMapping(rows: Cell[][], headerRow = findHeaderRow(rows)): Mapping {
+  const header = rows[headerRow] ?? []
+  const col = (f: Field) => findColumn(header, f)
+  const debit = col('debit')
+  const credit = col('credit')
+  const type = col('type')
+  const date = col('date')
+  return {
+    headerRow,
+    mode: debit >= 0 && credit >= 0 ? 'split' : type >= 0 ? 'typed' : 'signed',
+    dateOrder: detectDateOrder(rows.slice(headerRow + 1).map((r) => r[date])),
+    date,
+    description: col('description'),
+    debit,
+    credit,
+    amount: col('amount'),
+    type,
+    balance: col('balance'),
+  }
+}
+
+const months = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec']
+
+function iso(y: number, m: number, d: number) {
+  if (y < 100) y += 2000
+  const date = new Date(Date.UTC(y, m - 1, d))
+  const real = y >= 1990 && y <= 2100 && date.getUTCMonth() === m - 1 && date.getUTCDate() === d
+  return real ? date.toISOString().slice(0, 10) : null
+}
+
+export function parseDate(c: Cell, order: DateOrder): string | null {
+  if (c instanceof Date) return isNaN(+c) ? null : iso(c.getUTCFullYear(), c.getUTCMonth() + 1, c.getUTCDate())
+  const s = text(c)
+  let m = s.match(/^(\d{4})[/.-](\d{1,2})[/.-](\d{1,2})(?:$|[ T])/)
+  if (m) return iso(+m[1], +m[2], +m[3])
+  m = s.match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4}|\d{2})(?:$|[ T])/)
+  if (m) return order === 'dmy' ? iso(+m[3], +m[2], +m[1]) : iso(+m[3], +m[1], +m[2])
+  m = s.match(/^(\d{1,2})[ -]([a-z]{3,9})[ ,-]+(\d{4}|\d{2})(?:$|[ T])/i)
+  if (m) {
+    const month = months.indexOf(m[2].slice(0, 3).toLowerCase()) + 1
+    return month ? iso(+m[3], month, +m[1]) : null
+  }
+  return null
+}
+
+/** Returns minor units (kobo, cents); negative for debits. null if not a number. */
+export function parseAmount(c: Cell): number | null {
+  if (typeof c === 'number') return Number.isFinite(c) ? Math.round(c * 100) : null
+  let s = text(c).toUpperCase().replace(/NGN|USD|GBP|EUR|GHS|KES|ZAR|KSH|GH₵|[₦$£€,\s]/g, '')
+  let sign = 1
+  const suffix = s.match(/(DR|CR)$/)
+  if (suffix) {
+    sign = suffix[1] === 'DR' ? -1 : 1
+    s = s.slice(0, -2)
+  }
+  if (/^\(.*\)$/.test(s)) {
+    sign = -1
+    s = s.slice(1, -1)
+  }
+  if (s.startsWith('-') || s.endsWith('-')) {
+    sign = -1
+    s = s.replace(/^-|-$/, '')
+  }
+  if (!/^(\d+(\.\d*)?|\.\d+)$/.test(s)) return null
+  return sign * Math.round(Number(s) * 100)
+}
+
+export function mappingError(m: Mapping): string | null {
+  if (m.date < 0) return 'Choose the date column.'
+  if (m.description < 0) return 'Choose the description column.'
+  if (m.mode === 'split' && (m.debit < 0 || m.credit < 0)) return 'Choose both the money out and money in columns.'
+  if (m.mode !== 'split' && m.amount < 0) return 'Choose the amount column.'
+  if (m.mode === 'typed' && m.type < 0) return 'Choose the type column.'
+  return null
+}
+
+export function parseRows(rows: Cell[][], m: Mapping) {
+  const valid: ParsedRow[] = []
+  const skipped: Skipped[] = []
+  rows.forEach((row, i) => {
+    if (i <= m.headerRow || row.every((c) => text(c) === '')) return
+    const skip = (reason: string) => skipped.push({ line: i + 1, reason })
+    const date = parseDate(row[m.date], m.dateOrder)
+    if (!date) return skip('No readable date')
+
+    let signed: number
+    if (m.mode === 'split') {
+      const read = (c: Cell) => (['', '-', '--'].includes(text(c)) ? 0 : parseAmount(c))
+      const out = read(row[m.debit])
+      const into = read(row[m.credit])
+      if (out === null || into === null) return skip('Amount is not a number')
+      if (out !== 0 && into !== 0) return skip('Has both money out and money in')
+      signed = into !== 0 ? Math.abs(into) : -Math.abs(out)
+    } else {
+      const amount = parseAmount(row[m.amount])
+      if (amount === null) return skip('Amount is missing or not a number')
+      signed = amount
+      if (m.mode === 'typed') {
+        const type = norm(row[m.type])
+        if (/^(dr|debit|withdrawal|expense|out|money out)$/.test(type)) signed = -Math.abs(amount)
+        else if (/^(cr|credit|deposit|income|in|money in)$/.test(type)) signed = Math.abs(amount)
+        else return skip('Type is not debit or credit')
+      }
+    }
+    if (signed === 0) return skip('Amount is zero or empty')
+
+    const balance = m.balance >= 0 ? parseAmount(row[m.balance]) : null
+    valid.push({
+      date,
+      description: text(row[m.description]) || '(no description)',
+      amountMinor: Math.abs(signed),
+      direction: signed > 0 ? 'in' : 'out',
+      ...(balance === null ? {} : { balanceMinor: balance }),
+    })
+  })
+  return { valid, skipped }
+}

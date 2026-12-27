@@ -2,13 +2,13 @@ export const pages = [
   {
     id: 'home', label: 'Home', title: 'Your money, understood',
     emptyTitle: 'Nothing to show yet',
-    emptyText: 'Your monthly and yearly summary will appear here once transaction upload is ready.',
+    emptyText: 'Upload a statement to get started.',
     icon: 'M3 11l9-8 9 8M5 10v10h14V10',
   },
   {
     id: 'upload', label: 'Upload', title: 'Upload transactions',
-    emptyTitle: 'Upload is coming soon',
-    emptyText: 'You will be able to add Excel or CSV statements. They will stay on your device.',
+    emptyTitle: 'Upload your statement',
+    emptyText: 'Add Excel or CSV statements. They stay on your device.',
     icon: 'M12 16V4m-5 5l5-5 5 5M4 20h16',
   },
   {

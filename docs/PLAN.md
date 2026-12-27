@@ -25,8 +25,7 @@ What this changes from the requirements:
 - Vite, React, TypeScript
 - Tailwind CSS
 - Dexie (IndexedDB), Web Crypto for encryption
-- Papa Parse for CSV; SheetJS 0.20.3 or later (from cdn.sheetjs.com, not the old npm
-  release) for Excel, loaded only when needed
+- Papa Parse for CSV; read-excel-file for .xlsx (first sheet), both loaded only when needed
 - Small hand-built SVG charts, CSS transitions for motion
 - Vitest for tests
 

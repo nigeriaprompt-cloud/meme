@@ -1,7 +1,10 @@
+import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useState } from 'react'
+import { db } from './db'
 import { pages } from './pages'
 import ProfileForm from './ProfileForm'
 import Settings from './Settings'
+import Upload from './Upload'
 import { useProfiles } from './useProfiles'
 
 function usePage() {
@@ -26,6 +29,11 @@ function Icon({ d }: { d: string }) {
 export default function App() {
   const page = usePage()
   const data = useProfiles()
+  const activeId = data?.active?.id
+  const saved = useLiveQuery(
+    () => (activeId ? db.transactions.where('profileId').equals(activeId).count() : 0),
+    [activeId],
+  )
   useEffect(() => {
     document.title = `${page.label} · MEME`
   }, [page])
@@ -64,7 +72,9 @@ export default function App() {
           </p>
         ) : page.id === 'more' ? (
           <Settings profiles={data.profiles} active={data.active} />
-        ) : page.id === 'home' && !data.active ? (
+        ) : page.id === 'upload' && data.active ? (
+          <Upload key={data.active.id} profile={data.active} />
+        ) : (page.id === 'home' || page.id === 'upload') && !data.active ? (
           <section className="mt-6 rounded-3xl border border-lilac bg-white p-5 shadow-sm">
             <h2 className="text-lg font-semibold">Create your first profile</h2>
             <p className="mt-1 mb-4 text-ink/70">It stays on this device. No sign-up needed.</p>
@@ -75,8 +85,9 @@ export default function App() {
             <div className="mx-auto flex size-16 items-center justify-center rounded-full bg-lilac text-plum">
               <Icon d={page.icon} />
             </div>
-            <h2 className="mt-4 text-lg font-semibold">{page.emptyTitle}</h2>
-            <p className="mx-auto mt-2 max-w-sm text-ink/70">{page.emptyText}</p>
+            <h2 className="mt-4 text-lg font-semibold">{saved ? `${saved} transactions saved` : page.emptyTitle}</h2>
+            <p className="mx-auto mt-2 max-w-sm text-ink/70">{saved ? 'They are stored on this device. Lists, totals and advice arrive in the next build steps.' : page.emptyText}
+            </p>
           </section>
         )}
       </main>

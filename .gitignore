@@ -6,3 +6,4 @@ dist/
 *.xls
 *.csv
 !sample-data/*
+!public/samples/*

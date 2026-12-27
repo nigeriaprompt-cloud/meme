@@ -1,0 +1,206 @@
+import { useLiveQuery } from 'dexie-react-hooks'
+import { useState, type ChangeEvent } from 'react'
+import { db, deleteImport, saveImport, type Profile } from './db'
+import { detectMapping, mappingError, parseRows, type AmountMode, type Cell, type DateOrder, type Mapping } from './import/parse'
+import { readRows } from './import/readFile'
+
+const card = 'mt-6 rounded-3xl border border-lilac bg-white p-5 shadow-sm animate-rise'
+const field = 'mt-1 w-full rounded-xl border border-ink/20 bg-white px-3 py-2'
+const primary = 'w-full rounded-xl bg-plum py-3 font-semibold text-white transition-transform duration-150 active:scale-95 disabled:opacity-50'
+
+type ColumnKey = 'date' | 'description' | 'debit' | 'credit' | 'amount' | 'type' | 'balance'
+
+export default function Upload({ profile }: { profile: Profile }) {
+  const [file, setFile] = useState<{ name: string; rows: Cell[][] }>()
+  const [mapping, setMapping] = useState<Mapping>()
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const [done, setDone] = useState('')
+  const imports = useLiveQuery(() => db.imports.where('profileId').equals(profile.id).toArray(), [profile.id])
+
+  const money = (minor: number) =>
+    new Intl.NumberFormat('en-NG', { style: 'currency', currency: profile.currency }).format(minor / 100)
+
+  function reset() {
+    setFile(undefined)
+    setMapping(undefined)
+    setError('')
+  }
+
+  async function choose(e: ChangeEvent<HTMLInputElement>) {
+    const chosen = e.target.files?.[0]
+    e.target.value = ''
+    if (!chosen) return
+    reset()
+    setDone('')
+    setBusy(true)
+    try {
+      const rows = await readRows(chosen)
+      if (rows.length < 2) throw new Error('This file has no transaction rows.')
+      setFile({ name: chosen.name, rows })
+      setMapping(detectMapping(rows))
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'This file could not be read.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const problem = mapping && mappingError(mapping)
+  const result = file && mapping && !problem ? parseRows(file.rows, mapping) : undefined
+  const header = file && mapping ? (file.rows[mapping.headerRow] ?? []) : []
+  const width = file ? file.rows.slice(0, 40).reduce((w, r) => Math.max(w, r.length), 0) : 0
+
+  async function save() {
+    if (!file || !mapping || !result?.valid.length) return
+    if (imports?.some((i) => i.fileName === file.name) &&
+      !confirm(`You already imported "${file.name}". Import it again? This may count transactions twice.`)) return
+    setBusy(true)
+    try {
+      await saveImport(profile.id, file.name, mapping, result.valid)
+      setDone(`Saved ${result.valid.length} transactions from ${file.name}.`)
+      reset()
+    } catch {
+      setError('Could not save. Your device may be out of storage space.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const columnSelect = (key: ColumnKey, label: string) => (
+    <label className="block text-sm font-medium">
+      {label}
+      <select className={field} value={mapping![key]} onChange={(e) => setMapping({ ...mapping!, [key]: Number(e.target.value) })}>
+        <option value={-1}>Not selected</option>
+        {Array.from({ length: width }, (_, i) => (
+          <option key={i} value={i}>{String(header[i] ?? '').trim() || `Column ${i + 1}`}</option>
+        ))}
+      </select>
+    </label>
+  )
+
+  return (
+    <>
+      <section className={card}>
+        <label className={`${primary} block cursor-pointer text-center has-focus-visible:outline-3 has-focus-visible:outline-rose`}>
+          {file ? 'Choose a different file' : 'Choose CSV or Excel file'}
+          <input type="file" accept=".csv,.xlsx,.xls" className="sr-only" onChange={choose} disabled={busy} />
+        </label>
+        <p className="mt-3 text-sm text-ink/70">Your file is read on this device and never uploaded. Excel: first sheet only.</p>
+        <p className="mt-2 text-sm">
+          Try an invented sample:{' '}
+          <a className="font-medium text-plum underline" href="/samples/personal-2026.csv" download>Personal (CSV)</a>{' · '}
+          <a className="font-medium text-plum underline" href="/samples/business-2026.xlsx" download>Business (Excel)</a>
+        </p>
+        {busy && <p role="status" className="mt-3">Working…</p>}
+        {error && <p role="alert" className="mt-3 text-money-out">{error}</p>}
+        {done && <p role="status" className="mt-3 font-medium text-money-in">{done}</p>}
+      </section>
+
+      {file && mapping && (
+        <section className={card}>
+          <h2 className="truncate text-lg font-semibold">Check the columns: {file.name}</h2>
+          <div className="mt-3 grid gap-3 sm:grid-cols-2">
+            <label className="block text-sm font-medium">
+              Headings are on row
+              <input type="number" min={1} max={file.rows.length} className={field} value={mapping.headerRow + 1}
+                onChange={(e) => {
+                  const row = Math.min(Math.max(Number(e.target.value) || 1, 1), file.rows.length) - 1
+                  setMapping(detectMapping(file.rows, row))
+                }} />
+            </label>
+            <label className="block text-sm font-medium">
+              Date style
+              <select className={field} value={mapping.dateOrder} onChange={(e) => setMapping({ ...mapping, dateOrder: e.target.value as DateOrder })}>
+                <option value="dmy">Day/Month/Year</option>
+                <option value="mdy">Month/Day/Year</option>
+              </select>
+            </label>
+            {columnSelect('date', 'Date')}
+            {columnSelect('description', 'Description')}
+            <label className="block text-sm font-medium">
+              How are amounts shown?
+              <select className={field} value={mapping.mode} onChange={(e) => setMapping({ ...mapping, mode: e.target.value as AmountMode })}>
+                <option value="split">Separate debit and credit columns</option>
+                <option value="signed">One column, minus means money out</option>
+                <option value="typed">Amount plus a debit/credit column</option>
+              </select>
+            </label>
+            {mapping.mode === 'split' ? (
+              <>
+                {columnSelect('debit', 'Money out (debit)')}
+                {columnSelect('credit', 'Money in (credit)')}
+              </>
+            ) : columnSelect('amount', 'Amount')}
+            {mapping.mode === 'typed' && columnSelect('type', 'Debit or credit')}
+            {columnSelect('balance', 'Balance (optional)')}
+          </div>
+
+          {problem && <p role="alert" className="mt-4 text-money-out">{problem}</p>}
+          {result && (
+            <div className="mt-4">
+              <p className="font-medium">{result.valid.length} rows ready, {result.skipped.length} skipped</p>
+              {result.valid.length === 0 && (
+                <p role="alert" className="mt-1 text-money-out">No rows can be read. Check the heading row and columns above.</p>
+              )}
+              {mapping.mode === 'signed' && result.valid.length > 0 && result.valid.every((r) => r.direction === 'in') && (
+                <p role="alert" className="mt-1 text-money-out">
+                  Every row counts as money in. If that is wrong, change how amounts are shown.
+                </p>
+              )}
+              <ul className="mt-2 divide-y divide-lilac">
+                {result.valid.slice(0, 5).map((r, i) => (
+                  <li key={i} className="flex items-center gap-3 py-2 text-sm">
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate">{r.description}</p>
+                      <p className="text-ink/70">{r.date}</p>
+                    </div>
+                    <span className={r.direction === 'in' ? 'font-medium text-money-in' : 'font-medium text-money-out'}>
+                      {r.direction === 'in' ? '+' : '−'}{money(r.amountMinor)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              {result.skipped.length > 0 && (
+                <details className="mt-2 text-sm">
+                  <summary className="cursor-pointer font-medium text-plum">See skipped rows</summary>
+                  <ul className="mt-1">
+                    {result.skipped.slice(0, 50).map((s) => <li key={s.line}>Row {s.line}: {s.reason}</li>)}
+                  </ul>
+                  {result.skipped.length > 50 && <p>and {result.skipped.length - 50} more</p>}
+                </details>
+              )}
+            </div>
+          )}
+          <button className={`${primary} mt-4`} disabled={busy || !result?.valid.length} onClick={save}>
+            Save {result?.valid.length || ''} transactions
+          </button>
+          <button className="mt-2 w-full py-2 text-ink/70" onClick={reset}>Cancel</button>
+        </section>
+      )}
+
+      {!!imports?.length && (
+        <section className={card}>
+          <h2 className="text-lg font-semibold">Imported files</h2>
+          <ul className="mt-2 divide-y divide-lilac">
+            {imports.map((i) => (
+              <li key={i.id} className="flex items-center gap-3 py-2">
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-medium">{i.fileName}</p>
+                  <p className="text-sm text-ink/70">{i.rowCount} transactions</p>
+                </div>
+                <button className="px-2 py-2 font-medium text-money-out" aria-label={`Delete ${i.fileName}`}
+                  onClick={() => {
+                    if (confirm(`Delete the ${i.rowCount} transactions from "${i.fileName}"?`))
+                      deleteImport(i.id).catch(() => setError('Could not delete. Please reload and try again.'))
+                  }}>
+                  Delete
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </>
+  )
+}

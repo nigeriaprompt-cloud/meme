@@ -22,5 +22,7 @@
 - 2026-12-27: step 9 done, Phase 1 complete: app-wide passcode (AES-256-GCM, PBKDF2; src/vault.ts),
   5 minute auto-lock, encrypted .meme backups. Data rows are encrypted when the passcode is on, so
   read and write them ONLY through src/db.ts functions. The passcode is app-wide, not per profile.
+- 2026-12-27: step 10 done: leak detection (src/leaks.ts, thresholds at the top) and Insights screen
+  with evidence. Step 11 adds why it matters, action and estimated impact to each finding.
 
-**Next step:** 10
+**Next step:** 11

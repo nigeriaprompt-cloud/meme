@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useState } from 'react'
 import Dashboard from './Dashboard'
+import Insights from './Insights'
 import { db } from './db'
 import { pages } from './pages'
 import ProfileForm from './ProfileForm'
@@ -82,6 +83,8 @@ export default function App() {
           <Dashboard key={data.active.id} profile={data.active} />
         ) : page.id === 'transactions' && data.active ? (
           <Transactions key={data.active.id} profile={data.active} />
+        ) : page.id === 'insights' && data.active ? (
+          <Insights key={data.active.id} profile={data.active} />
         ) : page.id === 'upload' && data.active ? (
           <Upload key={data.active.id} profile={data.active} />
         ) : (page.id === 'home' || page.id === 'upload') && !data.active ? (

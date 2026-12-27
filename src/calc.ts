@@ -88,3 +88,5 @@ export const largest = <T extends Entry>(entries: T[], direction: Entry['directi
     .filter((e) => e.direction === direction && !notEarnedOrSpent[e.category])
     .sort((a, b) => b.amountMinor - a.amountMinor || a.date.localeCompare(b.date))
     .slice(0, n)
+
+export const isSpending = (e: Entry) => e.direction === 'out' && !notEarnedOrSpent[e.category]

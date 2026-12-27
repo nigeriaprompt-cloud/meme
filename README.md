@@ -3,7 +3,7 @@
 Financial analysis and decision support for individuals and businesses.
 Upload a year of transactions (Excel or CSV) and get clear analysis and advice.
 
-**Status:** step 9 done (Phase 1 complete).
+**Status:** step 10 done (Phase 1 complete, leak detection).
 
 Run locally: `npm install`, then `npm run dev`.
 

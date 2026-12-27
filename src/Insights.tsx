@@ -1,0 +1,71 @@
+import { useMemo, useState } from 'react'
+import { inYear, years } from './calc'
+import type { Profile } from './db'
+import { findLeaks, type Finding } from './leaks'
+import { useEntries } from './useEntries'
+
+const labels: Record<Finding['kind'], string> = {
+  duplicate: 'Check this', increase: 'Price rise', unusual: 'Unusual', overspent: 'Overspent',
+  charges: 'Charges', frequent: 'Adds up', recurring: 'Repeating bill',
+}
+
+export default function Insights({ profile }: { profile: Profile }) {
+  const all = useEntries(profile)
+  const [picked, setYear] = useState<number>()
+  const available = years(all ?? [])
+  const year = picked && available.includes(picked) ? picked : available[0]
+
+  const format = useMemo(() => new Intl.NumberFormat('en-NG', { style: 'currency', currency: profile.currency }), [profile.currency])
+  const found = useMemo(
+    () => findLeaks(inYear(all ?? [], year), (minor) => format.format(minor / 100)),
+    [all, year, format],
+  )
+
+  if (!all) return <p role="status" className="mt-10 text-center text-ink/70">Loading…</p>
+  if (!all.length) {
+    return (
+      <section className="mt-6 rounded-3xl border border-lilac bg-white px-6 py-12 text-center">
+        <h2 className="text-lg font-semibold">No insights yet</h2>
+        <p className="mt-2 text-ink/70">Upload a statement and MEME will look for money leaks.</p>
+        <a href="#upload" className="mt-4 inline-block rounded-xl bg-plum px-5 py-3 font-semibold text-white">Upload a statement</a>
+      </section>
+    )
+  }
+
+  const months = new Set(inYear(all, year).map((r) => r.date.slice(0, 7))).size
+
+  return (
+    <>
+      <select aria-label="Year" className="mt-4 rounded-xl border border-ink/20 bg-white px-3 py-2" value={year} onChange={(e) => setYear(+e.target.value)}>
+        {available.map((y) => <option key={y}>{y}</option>)}
+      </select>
+      <p role="status" className="mt-3 text-sm text-ink/70">
+        {found.length} {found.length === 1 ? 'finding' : 'findings'}. These are things to check, not proof of a problem.
+      </p>
+      {months < 3 && <p className="mt-2 rounded-xl bg-lilac p-3 text-sm">Upload at least 3 months to detect monthly bills and price rises.</p>}
+      {found.length === 0 && <p className="mt-6 text-center">Nothing unusual found in {year}.</p>}
+      <ul className="mt-3 space-y-3">
+        {found.map((f) => (
+          <li key={f.id} className="rounded-3xl border border-lilac bg-white p-4 shadow-sm">
+            <span className="rounded-full bg-lilac px-2 py-0.5 text-xs font-medium text-plum">{labels[f.kind]}</span>
+            <h2 className="mt-2 font-semibold break-words">{f.title}</h2>
+            <p className="mt-1 text-sm">{f.detail}</p>
+            <details className="mt-2 text-sm">
+              <summary className="cursor-pointer py-1 font-medium text-plum">
+                Show {f.evidence.length === 1 ? 'the transaction' : `${f.evidence.length} transactions`}
+              </summary>
+              <ul className="mt-1 divide-y divide-lilac">
+                {f.evidence.map((e) => (
+                  <li key={e.id} className="flex justify-between gap-3 py-1">
+                    <span className="min-w-0 break-words">{e.date} · {e.description}</span>
+                    <span>{format.format(e.amountMinor / 100)}</span>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          </li>
+        ))}
+      </ul>
+    </>
+  )
+}

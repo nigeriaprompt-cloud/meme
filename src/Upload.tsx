@@ -3,6 +3,7 @@ import { useState, type ChangeEvent } from 'react'
 import { db, deleteImport, saveImport, type Profile } from './db'
 import { detectMapping, mappingError, parseRows, type AmountMode, type Cell, type DateOrder, type Mapping } from './import/parse'
 import { readRows } from './import/readFile'
+import { fileWarnings, findDuplicates } from './import/validate'
 
 const card = 'mt-6 rounded-3xl border border-lilac bg-white p-5 shadow-sm animate-rise'
 const field = 'mt-1 w-full rounded-xl border border-ink/20 bg-white px-3 py-2'
@@ -16,6 +17,9 @@ export default function Upload({ profile }: { profile: Profile }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [done, setDone] = useState('')
+  // Duplicate rows whose default choice the user has flipped.
+  const [flipped, setFlipped] = useState(new Set<number>())
+  const saved = useLiveQuery(() => db.transactions.where('profileId').equals(profile.id).toArray(), [profile.id])
   const imports = useLiveQuery(() => db.imports.where('profileId').equals(profile.id).toArray(), [profile.id])
 
   const money = (minor: number) =>
@@ -24,6 +28,7 @@ export default function Upload({ profile }: { profile: Profile }) {
   function reset() {
     setFile(undefined)
     setMapping(undefined)
+    setFlipped(new Set())
     setError('')
   }
 
@@ -51,14 +56,33 @@ export default function Upload({ profile }: { profile: Profile }) {
   const header = file && mapping ? (file.rows[mapping.headerRow] ?? []) : []
   const width = file ? file.rows.slice(0, 40).reduce((w, r) => Math.max(w, r.length), 0) : 0
 
+  const duplicates = result && saved ? findDuplicates(result.valid, saved) : undefined
+  // Already saved rows are left out unless ticked; repeats within a file are kept unless unticked.
+  const included = (i: number) => (duplicates?.[i] !== 'saved') !== flipped.has(i)
+  const chosen = duplicates ? result!.valid.filter((_, i) => included(i)) : []
+  const flagged = duplicates?.flatMap((d, i) => (d ? [i] : [])) ?? []
+  const today = new Date().toLocaleDateString('en-CA')
+
+  function changeMapping(next: Mapping) {
+    setMapping(next)
+    setFlipped(new Set())
+  }
+
+  function include(indexes: number[], yes: boolean) {
+    const next = new Set(flipped)
+    for (const i of indexes) {
+      if (yes === (duplicates![i] !== 'saved')) next.delete(i)
+      else next.add(i)
+    }
+    setFlipped(next)
+  }
+
   async function save() {
-    if (!file || !mapping || !result?.valid.length) return
-    if (imports?.some((i) => i.fileName === file.name) &&
-      !confirm(`You already imported "${file.name}". Import it again? This may count transactions twice.`)) return
+    if (!file || !mapping || !chosen.length) return
     setBusy(true)
     try {
-      await saveImport(profile.id, file.name, mapping, result.valid)
-      setDone(`Saved ${result.valid.length} transactions from ${file.name}.`)
+      await saveImport(profile.id, file.name, mapping, chosen)
+      setDone(`Saved ${chosen.length} transactions from ${file.name}.`)
       reset()
     } catch {
       setError('Could not save. Your device may be out of storage space.')
@@ -70,7 +94,7 @@ export default function Upload({ profile }: { profile: Profile }) {
   const columnSelect = (key: ColumnKey, label: string) => (
     <label className="block text-sm font-medium">
       {label}
-      <select className={field} value={mapping![key]} onChange={(e) => setMapping({ ...mapping!, [key]: Number(e.target.value) })}>
+      <select className={field} value={mapping![key]} onChange={(e) => changeMapping({ ...mapping!, [key]: Number(e.target.value) })}>
         <option value={-1}>Not selected</option>
         {Array.from({ length: width }, (_, i) => (
           <option key={i} value={i}>{String(header[i] ?? '').trim() || `Column ${i + 1}`}</option>
@@ -106,12 +130,12 @@ export default function Upload({ profile }: { profile: Profile }) {
               <input type="number" min={1} max={file.rows.length} className={field} value={mapping.headerRow + 1}
                 onChange={(e) => {
                   const row = Math.min(Math.max(Number(e.target.value) || 1, 1), file.rows.length) - 1
-                  setMapping(detectMapping(file.rows, row))
+                  changeMapping(detectMapping(file.rows, row))
                 }} />
             </label>
             <label className="block text-sm font-medium">
               Date style
-              <select className={field} value={mapping.dateOrder} onChange={(e) => setMapping({ ...mapping, dateOrder: e.target.value as DateOrder })}>
+              <select className={field} value={mapping.dateOrder} onChange={(e) => changeMapping({ ...mapping, dateOrder: e.target.value as DateOrder })}>
                 <option value="dmy">Day/Month/Year</option>
                 <option value="mdy">Month/Day/Year</option>
               </select>
@@ -120,7 +144,7 @@ export default function Upload({ profile }: { profile: Profile }) {
             {columnSelect('description', 'Description')}
             <label className="block text-sm font-medium">
               How are amounts shown?
-              <select className={field} value={mapping.mode} onChange={(e) => setMapping({ ...mapping, mode: e.target.value as AmountMode })}>
+              <select className={field} value={mapping.mode} onChange={(e) => changeMapping({ ...mapping, mode: e.target.value as AmountMode })}>
                 <option value="split">Separate debit and credit columns</option>
                 <option value="signed">One column, minus means money out</option>
                 <option value="typed">Amount plus a debit/credit column</option>
@@ -148,7 +172,43 @@ export default function Upload({ profile }: { profile: Profile }) {
                   Every row counts as money in. If that is wrong, change how amounts are shown.
                 </p>
               )}
-              <ul className="mt-2 divide-y divide-lilac">
+              {fileWarnings(result.valid, today).map((w) => (
+                <p key={w} role="alert" className="mt-2 rounded-xl bg-lilac p-3 text-sm">{w}</p>
+              ))}
+              {flagged.length > 0 && (
+                <div className="mt-3 rounded-2xl border border-rose p-3">
+                  <h3 className="font-semibold">{flagged.length} possible duplicates</h3>
+                  <p className="mt-1 text-sm text-ink/70">
+                    Ticked rows will be saved. Rows you already saved start unticked. Repeats inside this file start ticked, as they may be real.
+                  </p>
+                  <div className="flex gap-4 text-sm font-medium text-plum">
+                    <button className="py-2" onClick={() => include(flagged, true)}>Tick all</button>
+                    <button className="py-2" onClick={() => include(flagged, false)}>Untick all</button>
+                  </div>
+                  <ul className="max-h-72 divide-y divide-lilac overflow-y-auto">
+                    {flagged.map((i) => {
+                      const r = result.valid[i]
+                      return (
+                        <li key={i}>
+                          <label className="flex items-center gap-3 py-2 text-sm">
+                            <input type="checkbox" className="size-5 shrink-0 accent-plum" checked={included(i)}
+                              onChange={(e) => include([i], e.target.checked)} />
+                            <span className="min-w-0 flex-1">
+                              <span className="block truncate">{r.description}</span>
+                              <span className="block text-ink/70">
+                                {r.date} · {duplicates![i] === 'saved' ? 'already saved' : 'repeated in file'}
+                              </span>
+                            </span>
+                            <span>{r.direction === 'in' ? '+' : '−'}{money(r.amountMinor)}</span>
+                          </label>
+                        </li>
+                      )
+                    })}
+                  </ul>
+                </div>
+              )}
+              <h3 className="mt-3 text-sm font-semibold">Preview</h3>
+              <ul className="mt-1 divide-y divide-lilac">
                 {result.valid.slice(0, 5).map((r, i) => (
                   <li key={i} className="flex items-center gap-3 py-2 text-sm">
                     <div className="min-w-0 flex-1">
@@ -172,8 +232,8 @@ export default function Upload({ profile }: { profile: Profile }) {
               )}
             </div>
           )}
-          <button className={`${primary} mt-4`} disabled={busy || !result?.valid.length} onClick={save}>
-            Save {result?.valid.length || ''} transactions
+          <button className={`${primary} mt-4`} disabled={busy || !chosen.length} onClick={save}>
+            Save {chosen.length || ''} transactions
           </button>
           <button className="mt-2 w-full py-2 text-ink/70" onClick={reset}>Cancel</button>
         </section>

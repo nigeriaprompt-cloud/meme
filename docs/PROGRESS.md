@@ -7,6 +7,8 @@
   Passcode comes in step 9. Later tables must be cleared in deleteProfile (src/db.ts).
 - 2026-12-27: step 3 done: CSV/XLSX upload, column mapping, preview, import deletion, samples in
   public/samples (totals in TOTALS.md), tests (`npm test`). Excel uses read-excel-file (first sheet
-  only, no .xls) because the SheetJS CDN was blocked. Step 4 adds fingerprint and duplicate review.
+  only, no .xls) because the SheetJS CDN was blocked. 
+- 2026-12-27: step 4 done: duplicate review and balance/future-date warnings (src/import/validate.ts).
+  Fingerprints are computed when comparing, not stored.
 
-**Next step:** 4
+**Next step:** 5

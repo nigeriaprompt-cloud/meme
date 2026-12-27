@@ -108,9 +108,8 @@ try {
   await page.getByText('Nothing to show yet').waitFor()
   await importSample('opay-two-accounts-2026.xlsx', 'wallet and savings')
   await go('home')
-  await page.getByText('Moved between your accounts (419)').waitFor()
-  await page.getByText('Combined balance').waitFor()
-  await page.getByText('Show the matching evidence').click()
+  await page.getByText('Who you paid, day by day').waitFor()
+  await page.getByRole('button', { name: 'Previous month' }).click()
   await check('wallet and savings home')
   await walletContext.close()
 
@@ -128,7 +127,8 @@ try {
   await page.getByRole('button', { name: /^Save 3 transactions/ }).click()
   await page.getByText(/^Saved 3 transactions/).waitFor()
   await go('home')
-  await page.getByText('Unmatched lines (0)').waitFor()
+  await page.getByText('Who you paid, day by day').waitFor()
+  await check('wallet only home')
   await onlyContext.close()
   page = first
   await createProfile('Sample Ada', 'Personal')

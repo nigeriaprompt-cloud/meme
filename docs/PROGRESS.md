@@ -84,4 +84,8 @@
   synthetic (src/import/opay.test.ts). Not supported: PDF, .xls, password-protected files, layouts
   with non-English headings. The older OPay wording rule in src/categories.ts still applies to all banks.
 
+- 2026-12-27: owner wants Home about spending habits only. Removed the income/balance, loans, own
+  account and statement-check sections from Home; added a daily calendar of who was paid, top
+  recipients, an hour dial and weekday bars (src/SpendingCharts.tsx). Reconciliation still runs.
+
 **Next step:** 12 (year-over-year comparison), then 16 (shareable cards); both were skipped.

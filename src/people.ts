@@ -134,3 +134,11 @@ export function charges(entries: Activity[]) {
 /** OPay-style internal rows in the data, so the user can see they were not counted twice. */
 export const walletMoves = (entries: Activity[]) =>
   entries.filter((e) => (e.category === 'Own transfer' || e.category === 'Unmatched') && /owealth|auto.?save|cashbox|safebox/i.test(e.description))
+
+/** Money you sent to people and merchants: no own transfers, charges, airtime or cash. */
+export const sent = <T extends Activity>(entries: T[]) => entries.filter((e) => e.direction === 'out' && paidSomeone(e))
+
+/** The payments of one day, added up by who was paid, biggest first. */
+export function dayPeople(entries: Activity[], date: string) {
+  return people(entries.filter((e) => e.date === date), 'out').sort((a, b) => b.total - a.total)
+}

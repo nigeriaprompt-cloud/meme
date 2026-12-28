@@ -111,3 +111,8 @@
 
 - 2026-12-28: owner request: after choosing a file, Save is at the top of the check screen and stays
   in view while scrolling. Not saved automatically, so wrong columns can be caught first.
+
+- 2026-12-28: owner request: PalmPay adapters (src/import/palmpay.ts, palmpayBusiness.ts) on the
+  shared engine. New category "To confirm" for money whose purpose is unknown: not counted as income
+  or spending until the person chooses. Failed/pending lines are skipped for every bank. Layouts come
+  from the owner's description and invented samples; no real PalmPay file has been tested. No PDF.

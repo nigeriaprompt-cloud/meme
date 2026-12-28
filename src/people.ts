@@ -7,7 +7,7 @@ import type { Entry } from './calc'
 export type Activity = Entry & { id: number; description: string; time?: string }
 
 const POSSIBLE_CHARGE_MAX = 100_00 // ₦100
-const NOT_PEOPLE = new Set(['Unmatched', 'Own transfer', 'Reversed', 'Bank charges', 'Cash withdrawal', 'Airtime & data'])
+const NOT_PEOPLE = new Set(['Unmatched', 'To confirm', 'Own transfer', 'Reversed', 'Bank charges', 'Cash withdrawal', 'Airtime & data'])
 
 const sum = (list: Activity[]) => list.reduce((t, e) => t + e.amountMinor, 0)
 const median = (values: number[]) => {
@@ -33,7 +33,7 @@ function group<T>(list: T[], key: (item: T) => string) {
 
 /** The name in "Transfer to NAME | Bank | 0123"; otherwise the description without reference numbers. */
 export function counterparty(description: string) {
-  const named = description.match(/\b(?:transfer|trf|trsf|payment|sent|money)\s+(?:to|from)\s+(.+)/i)
+  const named = description.match(/\b(?:transfer|trf|trsf|payment|sent|send|received|money)\s+(?:to|from)\s+(.+)/i)
   const text = (named ? named[1] : description).split(/[|/\\,;:(]| - /)[0]
   const words = text.split(/\s+/).filter((w) => w && !/\d/.test(w))
   const name = words.join(' ').replace(/[^\p{L}&'. -]/gu, '').trim()

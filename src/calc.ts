@@ -37,6 +37,7 @@ const notEarnedOrSpent: Record<string, { in: keyof Totals; out: keyof Totals }> 
   Loans: { in: 'borrowed', out: 'repaid' },
   Reversed: { in: 'reversedIn', out: 'reversedOut' },
   Unmatched: { in: 'unmatchedIn', out: 'unmatchedOut' },
+  'To confirm': { in: 'unmatchedIn', out: 'unmatchedOut' },
 }
 
 export function totals(entries: Entry[]): Totals {

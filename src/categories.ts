@@ -1,4 +1,5 @@
 import type { Mode } from './db'
+import { kudaCategory } from './import/kuda'
 import { moniepointCategory, settlements } from './import/moniepoint'
 import { palmpayCategory } from './import/palmpay'
 import { palmpayBusinessCategory } from './import/palmpayBusiness'
@@ -91,6 +92,7 @@ export interface UserRule {
 function bankCategory(mode: Mode, r: ParsedRow) {
   const guess = autoCategory(mode, r.description, r.direction)
   if (r.bank === 'palmpay') return palmpayCategory(r.description, r.direction, guess)
+  if (r.bank === 'kuda') return kudaCategory(r.description, r.direction, guess)
   if (r.bank === 'moniepoint') return moniepointCategory(mode, r, guess)
   return r.bank === 'palmpay-business' ? palmpayBusinessCategory(r.description, r.direction, guess) : guess
 }
@@ -120,7 +122,7 @@ function cancelReversals<T extends ParsedRow & { category: string }>(original: {
   const at = (r: ParsedRow) => `${r.date} ${r.time ?? ''}`
   rows.forEach((back, i) => {
     if (original[i].category) return
-    const refund = back.bank === 'palmpay' && /refund/i.test(back.description)
+    const refund = (back.bank === 'palmpay' || back.bank === 'kuda') && /refund/i.test(back.description)
     // Moniepoint names the type separately, and a terminal reversal is money going back out.
     const returned = back.bank === 'moniepoint' && /refund|revers/i.test(`${back.kind ?? ''} ${back.description}`)
     if (!back.relatedRef && !returned && !(back.direction === 'in' && (REVERSAL.test(back.description) || refund))) return

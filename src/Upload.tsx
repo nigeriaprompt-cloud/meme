@@ -5,6 +5,7 @@ import { deleteImport, readImports, readTransactions, saveImport, type Profile }
 import { readSheetResult, splitSections, type Sheet } from './import/accounts'
 import { categorise } from './categories'
 import { applyOpay, describe, guessBank } from './import/opay'
+import { applyKuda, looksLikeKuda } from './import/kuda'
 import { applyMoniepoint, looksLikeMoniepoint, reportDetails, reportType, REPORTS, sameReference, type Report } from './import/moniepoint'
 import { applyPalmpay, looksLikePalmpay, repeatedIds } from './import/palmpay'
 import { applyPalmpayBusiness, looksLikePalmpayBusiness } from './import/palmpayBusiness'
@@ -19,7 +20,7 @@ const primary = 'w-full rounded-xl bg-plum py-3 font-semibold text-white transit
 // Outside the component, so it runs once when the check screen appears.
 const bringIntoView = (el: HTMLElement | null) => el?.scrollIntoView()
 
-const adapters = { opay: applyOpay, palmpay: applyPalmpay, 'palmpay-business': applyPalmpayBusiness }
+const adapters = { opay: applyOpay, palmpay: applyPalmpay, 'palmpay-business': applyPalmpayBusiness, kuda: applyKuda }
 type Bank = keyof typeof adapters | 'moniepoint' | 'other'
 
 // Column headings are stronger evidence than a bank's name appearing somewhere in the file.
@@ -27,6 +28,7 @@ function detectBank(sheets: { name: string; rows: Cell[][] }[], fileName: string
   if (looksLikePalmpayBusiness(sheets)) return 'palmpay-business'
   if (looksLikePalmpay(sheets)) return 'palmpay'
   if (looksLikeMoniepoint(sheets, fileName)) return 'moniepoint'
+  if (looksLikeKuda(sheets, fileName)) return 'kuda'
   return guessBank(sheets) ? 'opay' : 'other'
 }
 
@@ -184,17 +186,31 @@ export default function Upload({ profile }: { profile: Profile }) {
         <p className="mt-3 text-sm text-ink/70">Your file is read on this device and never uploaded. Excel: every sheet is read.</p>
         <a href="#security" className="inline-block py-1 text-sm font-medium text-plum underline">How your data is protected</a>
         <p className="mt-2 text-sm">
-          Try an invented sample:{' '}
-          <a className="font-medium text-plum underline" href="/samples/personal-2026.csv" download>Personal (CSV)</a>{' · '}
-          <a className="font-medium text-plum underline" href="/samples/palmpay-consumer.csv" download>PalmPay (CSV)</a>{' · '}
-          <a className="font-medium text-plum underline" href="/samples/palmpay-business.csv" download>PalmPay Business (CSV)</a>{' · '}
-          {(['standard', 'extended', 'terminal', 'summary'] as const).map((r) => (
-            <span key={r}><a className="font-medium text-plum underline" href={`/samples/moniepoint-${r}.csv`} download>Moniepoint {r}</a>{' · '}</span>
-          ))}
-          <a className="font-medium text-plum underline" href="/samples/opay-style-2026.csv" download>OPay-style (CSV)</a>{' · '}
-          <a className="font-medium text-plum underline" href="/samples/opay-two-accounts-2026.xlsx" download>OPay wallet and savings (Excel)</a>{' · '}
-          <a className="font-medium text-plum underline" href="/samples/business-2026.xlsx" download>Business (Excel)</a>
+          PDF statements cannot be read yet. In your bank app, choose Excel or CSV.
         </p>
+        <details className="mt-1 text-sm">
+          <summary className="cursor-pointer py-1 font-medium text-plum">Try an invented sample</summary>
+          <ul className="grid grid-cols-2 gap-x-3">
+            {([
+              ['personal-2026.csv', 'Personal'],
+              ['business-2026.xlsx', 'Business'],
+              ['opay-two-accounts-2026.xlsx', 'OPay wallet and savings'],
+              ['opay-style-2026.csv', 'OPay-style'],
+              ['palmpay-consumer.csv', 'PalmPay'],
+              ['palmpay-business.csv', 'PalmPay Business'],
+              ['moniepoint-standard.csv', 'Moniepoint standard'],
+              ['moniepoint-extended.csv', 'Moniepoint extended'],
+              ['moniepoint-terminal.csv', 'Moniepoint terminal'],
+              ['moniepoint-summary.csv', 'Moniepoint summary'],
+              ['kuda-style.csv', 'Kuda'],
+              ['gtbank-style.csv', 'GTBank-style'],
+              ['access-style.csv', 'Access-style'],
+              ['uba-style.csv', 'UBA-style'],
+            ] as const).map(([file, name]) => (
+              <li key={file}><a className="block py-1 font-medium text-plum underline" href={`/samples/${file}`} download>{name}</a></li>
+            ))}
+          </ul>
+        </details>
         {busy && <p role="status" className="mt-3">Working…</p>}
         {error && <p role="alert" className="mt-3 text-money-out">{error}</p>}
         {done && <p role="status" className="mt-3 font-medium text-money-in">{done}</p>}
@@ -247,7 +263,8 @@ export default function Upload({ profile }: { profile: Profile }) {
               <option value="palmpay">PalmPay</option>
               <option value="palmpay-business">PalmPay Business</option>
               <option value="moniepoint">Moniepoint</option>
-              <option value="other">Another bank, or not sure</option>
+              <option value="kuda">Kuda</option>
+              <option value="other">GTBank, UBA, Access, Zenith, First Bank or other</option>
             </select>
           </label>
           {opay && (
@@ -282,6 +299,12 @@ export default function Upload({ profile }: { profile: Profile }) {
                   : `${categorise(profile.mode, chosen, []).filter((r) => r.category === 'To confirm').length} lines will wait for you to say what they are. Please check the preview.`}
               </p>
             </div>
+          )}
+          {bank === 'kuda' && (
+            <p className="mt-3 rounded-2xl bg-lilac p-3 text-sm">
+              {categorise(profile.mode, chosen, []).filter((r) => r.category === 'To confirm').length} lines will wait for you to
+              say what they are. Please check the preview.
+            </p>
           )}
           {palmpay && (
             <p className="mt-3 rounded-2xl bg-lilac p-3 text-sm">

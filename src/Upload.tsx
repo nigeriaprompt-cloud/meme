@@ -5,6 +5,7 @@ import { deleteImport, readImports, readTransactions, saveImport, type Profile }
 import { readSheetResult, splitSections, type Sheet } from './import/accounts'
 import { categorise } from './categories'
 import { applyOpay, describe, guessBank } from './import/opay'
+import { applyMoniepoint, looksLikeMoniepoint, reportDetails, reportType, REPORTS, sameReference, type Report } from './import/moniepoint'
 import { applyPalmpay, looksLikePalmpay, repeatedIds } from './import/palmpay'
 import { applyPalmpayBusiness, looksLikePalmpayBusiness } from './import/palmpayBusiness'
 import { detectMapping, type Cell, type AmountMode, type DateOrder, type Mapping } from './import/parse'
@@ -19,12 +20,13 @@ const primary = 'w-full rounded-xl bg-plum py-3 font-semibold text-white transit
 const bringIntoView = (el: HTMLElement | null) => el?.scrollIntoView()
 
 const adapters = { opay: applyOpay, palmpay: applyPalmpay, 'palmpay-business': applyPalmpayBusiness }
-type Bank = keyof typeof adapters | 'other'
+type Bank = keyof typeof adapters | 'moniepoint' | 'other'
 
 // Column headings are stronger evidence than a bank's name appearing somewhere in the file.
-function detectBank(sheets: { rows: Cell[][] }[]): Bank {
+function detectBank(sheets: { name: string; rows: Cell[][] }[], fileName: string): Bank {
   if (looksLikePalmpayBusiness(sheets)) return 'palmpay-business'
   if (looksLikePalmpay(sheets)) return 'palmpay'
+  if (looksLikeMoniepoint(sheets, fileName)) return 'moniepoint'
   return guessBank(sheets) ? 'opay' : 'other'
 }
 
@@ -37,6 +39,7 @@ export default function Upload({ profile }: { profile: Profile }) {
   const [mappings, setMappings] = useState<Mapping[]>([])
   const [shown, setShown] = useState(0) // the sheet whose columns are on screen
   const [bank, setBank] = useState<Bank>('other')
+  const [moniepoint, setMoniepoint] = useState<{ report: Report; sure: boolean }>({ report: 'standard', sure: false })
   const [confirmed, setConfirmed] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -70,7 +73,8 @@ export default function Upload({ profile }: { profile: Profile }) {
       if (!sheets.length) throw new Error('This file has no transaction rows.')
       setFile({ name: chosen.name, sheets })
       setMappings(sheets.map((s) => detectMapping(s.rows)))
-      setBank(detectBank(sheets))
+      setBank(detectBank(sheets, chosen.name))
+      setMoniepoint(reportType(sheets, chosen.name))
     } catch (err) {
       setError(err instanceof Error ? err.message : 'This file could not be read.')
     } finally {
@@ -85,7 +89,14 @@ export default function Upload({ profile }: { profile: Profile }) {
   const opay = bank === 'opay'
   const palmpay = bank === 'palmpay' || bank === 'palmpay-business'
   // Lines in another currency cannot be added to this profile's totals.
-  const read = (bank === 'other' ? plain : plain.map(adapters[bank])).map((r) => {
+  const summary = bank === 'moniepoint' && moniepoint.report === 'summary'
+  const adapted = bank === 'moniepoint'
+    ? plain.map((r, i) => {
+      const out = applyMoniepoint(r, moniepoint.report)
+      return out.account ? { ...out, account: { ...out.account, details: reportDetails(file!.sheets[i], out.mapping) } } : out
+    })
+    : bank === 'other' ? plain : plain.map(adapters[bank])
+  const read = adapted.map((r) => {
     const foreign = (row: { currency?: string }) => !!row.currency && row.currency.toUpperCase() !== profile.currency
     return r.rows.some(foreign)
       ? { ...r, rows: r.rows.filter((x) => !foreign(x)), skipped: [...r.skipped, ...r.rows.filter(foreign).map(() => ({ line: 0, reason: 'Another currency' }))] }
@@ -103,14 +114,18 @@ export default function Upload({ profile }: { profile: Profile }) {
     ...(result && result.skipped.filter((x) => !LEFT_OUT_ON_PURPOSE.includes(x.reason)).length > result.valid.length / 10 ? ['Many rows were skipped.'] : []),
     ...(opay && found.accounts.some((a) => a.kind === 'unknown') ? ['An account could not be identified as wallet or savings.'] : []),
   ]
-  const repeated = palmpay && result ? repeatedIds(result.valid) : 0
+  const repeated = (palmpay || bank === 'moniepoint') && result ? repeatedIds(result.valid) : 0
+  if (bank === 'moniepoint' && !moniepoint.sure) doubts.push('The report type could not be told for certain. Choose it above.')
   if (repeated) doubts.push(`${repeated} ${repeated === 1 ? 'line repeats' : 'lines repeat'} a transaction ID.`)
   const header = sheet && mapping ? (sheet.rows[mapping.headerRow] ?? []) : []
   const width = sheet ? sheet.rows.slice(0, 40).reduce((w, r) => Math.max(w, r.length), 0) : 0
   // An earlier import without account names would hide the matching lines of this one.
   const imported = accounts.length > 0 && !!saved?.some((r) => !r.account && result!.valid.some((v) => v.date === r.date && v.amountMinor === r.amountMinor && v.description === r.description))
 
-  const duplicates = result && saved ? findDuplicates(result.valid, saved) : undefined
+  const known = result && saved ? sameReference(result.valid, saved) : []
+  const duplicates = result && saved
+    ? findDuplicates(result.valid, saved).map((d, i) => (known[i] ? 'saved' as const : d))
+    : undefined
   // Already saved rows are left out unless ticked; repeats within a file are kept unless unticked.
   const included = (i: number) => (duplicates?.[i] !== 'saved') !== flipped.has(i)
   const chosen = duplicates ? result!.valid.filter((_, i) => included(i)) : []
@@ -173,6 +188,9 @@ export default function Upload({ profile }: { profile: Profile }) {
           <a className="font-medium text-plum underline" href="/samples/personal-2026.csv" download>Personal (CSV)</a>{' · '}
           <a className="font-medium text-plum underline" href="/samples/palmpay-consumer.csv" download>PalmPay (CSV)</a>{' · '}
           <a className="font-medium text-plum underline" href="/samples/palmpay-business.csv" download>PalmPay Business (CSV)</a>{' · '}
+          {(['standard', 'extended', 'terminal', 'summary'] as const).map((r) => (
+            <span key={r}><a className="font-medium text-plum underline" href={`/samples/moniepoint-${r}.csv`} download>Moniepoint {r}</a>{' · '}</span>
+          ))}
           <a className="font-medium text-plum underline" href="/samples/opay-style-2026.csv" download>OPay-style (CSV)</a>{' · '}
           <a className="font-medium text-plum underline" href="/samples/opay-two-accounts-2026.xlsx" download>OPay wallet and savings (Excel)</a>{' · '}
           <a className="font-medium text-plum underline" href="/samples/business-2026.xlsx" download>Business (Excel)</a>
@@ -201,7 +219,7 @@ export default function Upload({ profile }: { profile: Profile }) {
             </div>
           )}
           {/* Stays in reach while the columns below are checked; sits under the music button. */}
-          <div className="sticky top-16 z-10 -mx-2 mt-2 rounded-2xl bg-white/95 p-2 shadow-md">
+          <div hidden={summary} className="sticky top-16 z-10 -mx-2 mt-2 rounded-2xl bg-white/95 p-2 shadow-md">
             <button className={primary} disabled={busy || !chosen.length || imported || (doubts.length > 0 && !confirmed)} onClick={save}>
               Save {chosen.length || ''} transactions
             </button>
@@ -228,6 +246,7 @@ export default function Upload({ profile }: { profile: Profile }) {
               <option value="opay">OPay</option>
               <option value="palmpay">PalmPay</option>
               <option value="palmpay-business">PalmPay Business</option>
+              <option value="moniepoint">Moniepoint</option>
               <option value="other">Another bank, or not sure</option>
             </select>
           </label>
@@ -249,12 +268,28 @@ export default function Upload({ profile }: { profile: Profile }) {
               {found.savings && !found.wallet && <p className="mt-2">The wallet side is not in this file.</p>}
             </dl>
           )}
+          {bank === 'moniepoint' && (
+            <div className="mt-3 rounded-2xl bg-lilac p-3 text-sm">
+              <label className="block font-medium">
+                Report type{moniepoint.sure ? '' : ' (please confirm)'}
+                <select className={field} value={moniepoint.report} onChange={(e) => { setMoniepoint({ report: e.target.value as Report, sure: true }); setFlipped(new Set()) }}>
+                  {Object.entries(REPORTS).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+                </select>
+              </label>
+              <p className="mt-2">
+                {summary
+                  ? 'This report holds totals, not individual transactions, so nothing will be imported. Download a Standard or Extended statement instead.'
+                  : `${categorise(profile.mode, chosen, []).filter((r) => r.category === 'To confirm').length} lines will wait for you to say what they are. Please check the preview.`}
+              </p>
+            </div>
+          )}
           {palmpay && (
             <p className="mt-3 rounded-2xl bg-lilac p-3 text-sm">
               {categorise(profile.mode, chosen, []).filter((r) => r.category === 'To confirm').length} lines will wait for you to
               say what they are. Until then they are not counted as income or spending. Please check the preview.
             </p>
           )}
+          {!summary && (<>
           <div className="mt-3 grid gap-3 sm:grid-cols-2">
             <label className="block text-sm font-medium">
               Headings are on row
@@ -368,6 +403,7 @@ export default function Upload({ profile }: { profile: Profile }) {
               )}
             </div>
           )}
+          </>)}
           <button className="mt-2 w-full py-2 text-ink/70" onClick={reset}>Cancel</button>
         </section>
       )}

@@ -1,4 +1,5 @@
 import type { Mode } from './db'
+import { moniepointCategory, settlements } from './import/moniepoint'
 import { palmpayCategory } from './import/palmpay'
 import { palmpayBusinessCategory } from './import/palmpayBusiness'
 import type { ParsedRow } from './import/parse'
@@ -90,6 +91,7 @@ export interface UserRule {
 function bankCategory(mode: Mode, r: ParsedRow) {
   const guess = autoCategory(mode, r.description, r.direction)
   if (r.bank === 'palmpay') return palmpayCategory(r.description, r.direction, guess)
+  if (r.bank === 'moniepoint') return moniepointCategory(mode, r, guess)
   return r.bank === 'palmpay-business' ? palmpayBusinessCategory(r.description, r.direction, guess) : guess
 }
 
@@ -97,11 +99,12 @@ function bankCategory(mode: Mode, r: ParsedRow) {
 export function categorise<T extends ParsedRow & { category?: string }>(mode: Mode, rows: T[], rules: UserRule[]) {
   const remembered = new Map(rules.map((r) => [`${r.direction}|${r.match}`, r.category]))
   const chosen = rows.map((r) => r.category !== undefined || remembered.has(`${r.direction}|${payeeKey(r.description)}`))
-  return reconcile(cancelReversals(rows, rows.map((r) => ({
+  const guessed = rows.map((r) => ({
     ...r,
     category: r.category ?? remembered.get(`${r.direction}|${payeeKey(r.description)}`)
       ?? bankCategory(mode, r),
-  }))), chosen)
+  }))
+  return reconcile(settlements(cancelReversals(rows, guessed), chosen), chosen)
 }
 
 const REVERSAL = /\b(reversal|reversed|rvsl)\b/i
@@ -118,7 +121,9 @@ function cancelReversals<T extends ParsedRow & { category: string }>(original: {
   rows.forEach((back, i) => {
     if (original[i].category) return
     const refund = back.bank === 'palmpay' && /refund/i.test(back.description)
-    if (!back.relatedRef && !(back.direction === 'in' && (REVERSAL.test(back.description) || refund))) return
+    // Moniepoint names the type separately, and a terminal reversal is money going back out.
+    const returned = back.bank === 'moniepoint' && /refund|revers/i.test(`${back.kind ?? ''} ${back.description}`)
+    if (!back.relatedRef && !returned && !(back.direction === 'in' && (REVERSAL.test(back.description) || refund))) return
     let match = -1
     rows.forEach((paid, j) => {
       if (j === i || used.has(j) || original[j].category || paid.direction === back.direction || paid.amountMinor !== back.amountMinor) return

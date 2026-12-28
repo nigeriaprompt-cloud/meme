@@ -10,8 +10,9 @@ const initials = (name: string) => name.split(' ').slice(0, 2).map((w) => w[0]).
 const times = (n: number) => `${n} ${n === 1 ? 'time' : 'times'}`
 const clock = (h: number) => `${h % 12 || 12}${h < 12 ? 'am' : 'pm'}`
 
-export function Calendar({ entries, month, months, onMonth, day, onDay, money }: {
-  entries: Activity[] // payments only
+export function Calendar({ entries, month, months, onMonth, day, onDay, money, direction = 'out' }: {
+  entries: Activity[] // payments only, all going the same way
+  direction?: 'in' | 'out'
   month: string
   months: string[]
   onMonth: (m: string) => void
@@ -28,12 +29,12 @@ export function Calendar({ entries, month, months, onMonth, day, onDay, money }:
   const blank = new Date(Date.UTC(y, m - 1, 1)).getUTCDay()
   const length = new Date(Date.UTC(y, m, 0)).getUTCDate()
   const at = months.indexOf(month)
-  const list = day.startsWith(month) ? dayPeople(entries, day) : []
+  const list = day.startsWith(month) ? dayPeople(entries, day, direction) : []
   const arrow = 'size-9 rounded-full bg-lilac font-bold text-plum disabled:opacity-40'
 
   return (
     <section className={`${card} max-sm:px-3`}>
-      <h2 className="text-lg font-semibold">Who you paid, day by day</h2>
+      <h2 className="text-lg font-semibold">{direction === 'in' ? 'Who paid you, day by day' : 'Who you paid, day by day'}</h2>
       <div className="mt-2 flex items-center justify-between">
         <button type="button" aria-label="Previous month" className={arrow} disabled={at <= 0} onClick={() => onMonth(months[at - 1])}>‹</button>
         <p className="font-medium">{formatMonth(month)}</p>
@@ -47,7 +48,7 @@ export function Calendar({ entries, month, months, onMonth, day, onDay, money }:
           const total = totals.get(date) ?? 0
           return (
             <button key={date} type="button" disabled={!total} aria-pressed={day === date} onClick={() => onDay(date)}
-              aria-label={`${i + 1}: ${formatDate(date)}, ${total ? money(total) : 'nothing sent'}`}
+              aria-label={`${i + 1}: ${formatDate(date)}, ${total ? money(total) : direction === 'in' ? 'nothing received' : 'nothing sent'}`}
               className={`aspect-square rounded-lg font-medium aria-pressed:outline-3 aria-pressed:outline-rose ${SHADES[shade(total)]}`}>
               {i + 1}
             </button>
@@ -118,11 +119,19 @@ export function Recipients({ entries, period, money }: { entries: Activity[]; pe
 }
 
 /** A 24-hour dial: the longer the petal, the more payments in that hour. */
-export function Clock({ entries }: { entries: Activity[] }) {
+export function Clock({ entries, direction = 'out' }: { entries: Activity[]; direction?: 'in' | 'out' }) {
+  const title = direction === 'in' ? 'What time money comes in' : 'When you send money'
   const h = habits(entries)
   const hours = Array.from({ length: 24 }, (_, i) => entries.filter((e) => e.time && Number(e.time.slice(0, 2)) === i).length)
   const max = Math.max(...hours)
-  if (!max) return null
+  if (!max) {
+    return (
+      <section className={card}>
+        <h2 className="text-lg font-semibold">{title}</h2>
+        <p className="mt-1 text-sm">This statement has no times of day, so there is no clock to show.</p>
+      </section>
+    )
+  }
   const peak = hours.indexOf(max)
   const point = (angle: number, r: number) => `${(100 + r * Math.sin(angle)).toFixed(1)} ${(100 - r * Math.cos(angle)).toFixed(1)}`
   const petal = (i: number, r: number) => {
@@ -132,7 +141,7 @@ export function Clock({ entries }: { entries: Activity[] }) {
   }
   return (
     <section className={card}>
-      <h2 className="text-lg font-semibold">When you send money</h2>
+      <h2 className="text-lg font-semibold">{title}</h2>
       <svg viewBox="0 0 200 200" role="img" aria-label={`Payments by hour of day. Busiest around ${clock(peak)}, with ${max} payments.`} className="mx-auto mt-2 w-full max-w-72">
         {[46, 64, 82].map((r) => <circle key={r} cx="100" cy="100" r={r} fill="none" className="stroke-lilac" />)}
         {hours.map((n, i) => n > 0 && (
@@ -147,20 +156,20 @@ export function Clock({ entries }: { entries: Activity[] }) {
         <text x="100" y="112" textAnchor="middle" className="fill-ink/70 text-[8px]">busiest</text>
       </svg>
       <p className="mt-1 text-center text-sm">
-        About <strong>{h.perActiveDay.toFixed(1)} transactions a day</strong> on days you transact.
+        About <strong>{h.perActiveDay.toFixed(1)} {direction === 'in' ? 'payments in' : 'transactions'} a day</strong> on days {direction === 'in' ? 'money comes in' : 'you transact'}.
       </p>
     </section>
   )
 }
 
-export function Weekdays({ entries, money }: { entries: Activity[]; money: Money }) {
+export function Weekdays({ entries, money, direction = 'out' }: { entries: Activity[]; money: Money; direction?: 'in' | 'out' }) {
   const names = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
   const totals = names.map((_, i) => entries.filter((e) => new Date(`${e.date}T00:00:00Z`).getUTCDay() === i).reduce((s, e) => s + e.amountMinor, 0))
   const max = Math.max(1, ...totals)
   const top = totals.indexOf(Math.max(...totals))
   return (
     <section className={card}>
-      <h2 className="text-lg font-semibold">Your heaviest day of the week</h2>
+      <h2 className="text-lg font-semibold">{direction === 'in' ? 'Your best day of the week' : 'Your heaviest day of the week'}</h2>
       <p className="mt-1 text-sm">{['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][top]}: {money(totals[top])}</p>
       <ul className="mt-3 flex items-end gap-2">
         {names.map((n, i) => (

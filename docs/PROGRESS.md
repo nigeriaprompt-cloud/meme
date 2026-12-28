@@ -98,4 +98,6 @@
 
 - 2026-12-28: business Home has a Money in / Money out switch (owner request).
 
+- 2026-12-28: calendar, clock and weekdays added to the business Money in view (owner request).
+
 **Next step:** 12 (year-over-year comparison), then 16 (shareable cards); both were skipped.

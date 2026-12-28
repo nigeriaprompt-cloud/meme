@@ -5,7 +5,7 @@ import { people, type Activity } from './people'
 export const earnings = <T extends Activity>(entries: T[]) => entries.filter((e) => totals([e]).income > 0)
 
 // "Sales - Customer A" names the customer after the dash.
-const customerText = (description: string) => description.replace(/^\s*(sales?|payment|invoice)\s*[-:]\s*/i, '')
+export const customerText = (description: string) => description.replace(/^\s*(sales?|payment|invoice)\s*[-:]\s*/i, '')
 
 export function revenueByMonth(entries: Activity[]) {
   const months = monthly(earnings(entries))

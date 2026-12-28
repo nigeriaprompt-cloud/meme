@@ -2,29 +2,13 @@ import { useState } from 'react'
 import { inYear, isSpending } from './calc'
 import Donut from './Donut'
 import { formatDate, formatMonth } from './dates'
-import { habits, type Activity } from './people'
-import { earnings, revenueByMonth, topCustomers } from './revenue'
-import { card } from './SpendingCharts'
+import type { Activity } from './people'
+import { customerText, earnings, revenueByMonth, topCustomers } from './revenue'
+import { Calendar, card, Clock, Weekdays } from './SpendingCharts'
 import Tiles from './Tiles'
 
 const sum = (list: Activity[]) => list.reduce((s, e) => s + e.amountMinor, 0)
 const change = (v: number) => `${v >= 0 ? '▲' : '▼'} ${Math.abs(Math.round(v))}%`
-
-function Bars({ items }: { items: { label: string; value: number; text: string }[] }) {
-  const max = Math.max(1, ...items.map((i) => i.value))
-  return (
-    <ul className="mt-3 space-y-2 text-sm">
-      {items.map((i) => (
-        <li key={i.label}>
-          <div className="flex justify-between gap-3"><span className="min-w-0 break-words">{i.label}</span><span className="font-medium">{i.text}</span></div>
-          <div className="mt-1 h-2 rounded-full bg-blush">
-            <div className="h-full origin-left animate-grow-x rounded-full bg-plum" style={{ width: `${(i.value / max) * 100}%` }} />
-          </div>
-        </li>
-      ))}
-    </ul>
-  )
-}
 
 /** The business Home: how money comes in. */
 export default function BusinessHome({ rows: all, year, years, onYear, money }: {
@@ -35,6 +19,8 @@ export default function BusinessHome({ rows: all, year, years, onYear, money }: 
   money: (minor: number) => string
 }) {
   const [month, setMonth] = useState('')
+  const [pickedMonth, setCalendarMonth] = useState('')
+  const [pickedDay, setDay] = useState('')
   const yearRows = inYear(all, year)
   const months = revenueByMonth(yearRows).filter((m) => m.amount > 0)
   const selected = months.some((m) => m.month === month) ? month : ''
@@ -46,7 +32,13 @@ export default function BusinessHome({ rows: all, year, years, onYear, money }: 
   const max = Math.max(1, ...months.map((m) => m.amount))
   const shown = months.find((m) => m.month === selected) ?? months[months.length - 1]
   const customers = topCustomers(rows)
-  const h = habits(received)
+  // The calendar names payers the same way as the list of top senders.
+  const yearReceived = earnings(yearRows).map((e) => ({ ...e, description: customerText(e.description) }))
+  const calendarMonths = months.map((m) => m.month).sort()
+  const calendarMonth = selected || (calendarMonths.includes(pickedMonth) ? pickedMonth : calendarMonths[calendarMonths.length - 1])
+  // Until a day is tapped, show the latest day of the month on screen.
+  const day = pickedDay.startsWith(calendarMonth ?? '-') ? pickedDay
+    : yearReceived.filter((e) => e.date.startsWith(calendarMonth ?? '-')).map((e) => e.date).sort().pop() ?? ''
   const biggest = [...received].sort((a, b) => b.amountMinor - a.amountMinor)[0]
   const select = 'rounded-xl border border-ink/20 bg-white px-3 py-2'
 
@@ -66,6 +58,7 @@ export default function BusinessHome({ rows: all, year, years, onYear, money }: 
         <h2 className="text-sm font-medium tracking-wide text-white/80">Money in, {period}</h2>
         <p key={period} className="mt-1 animate-rise text-4xl font-bold break-words">{money(total)}</p>
         {selected && shown?.change !== undefined && <p className="mt-1 text-sm">{change(shown.change)} on the month before</p>}
+        {biggest && <p className="mt-1 text-sm text-white/80">Biggest payment: {money(biggest.amountMinor)} on {formatDate(biggest.date)}</p>}
         <dl className="mt-4 grid grid-cols-2 gap-3">
           {[
             ['Payments', String(received.length)],
@@ -80,6 +73,11 @@ export default function BusinessHome({ rows: all, year, years, onYear, money }: 
           ))}
         </dl>
       </section>
+
+      {calendarMonth && (
+        <Calendar entries={yearReceived} direction="in" month={calendarMonth} months={calendarMonths} money={money} day={day} onDay={setDay}
+          onMonth={(m) => { setCalendarMonth(m); if (selected) setMonth(m) }} />
+      )}
 
       {months.length === 0 ? <p className={card}>No money received was found for {year}.</p> : (
         <section className={`${card} max-sm:px-3`}>
@@ -114,17 +112,8 @@ export default function BusinessHome({ rows: all, year, years, onYear, money }: 
 
       {received.length > 0 && (
         <>
-          <section className={card}>
-            <h2 className="text-lg font-semibold">When money comes in</h2>
-            <p className="mt-1 text-sm">Biggest payment: <strong>{money(biggest.amountMinor)}</strong> on {formatDate(biggest.date)}.</p>
-            <Bars items={h.weekdays.map((d) => ({ label: d.day, value: d.count, text: String(d.count) }))} />
-          </section>
-          {h.timed > 0 && (
-            <section className={card}>
-              <h2 className="text-lg font-semibold">Time of day</h2>
-              <Bars items={h.parts.map((p) => ({ label: p.label, value: p.count, text: String(p.count) }))} />
-            </section>
-          )}
+          <Clock entries={received} direction="in" />
+          <Weekdays entries={received} money={money} direction="in" />
         </>
       )}
       <a href="#insights" className="mt-4 block rounded-xl bg-plum py-3 text-center font-semibold text-white">Get advice on money in and spending</a>

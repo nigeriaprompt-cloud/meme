@@ -88,4 +88,8 @@
   account and statement-check sections from Home; added a daily calendar of who was paid, top
   recipients, an hour dial and weekday bars (src/SpendingCharts.tsx). Reconciliation still runs.
 
+- 2026-12-28: branch milestones-and-revenue (owner request): business revenue growth and top payers on
+  Home (business profiles), and shareable milestone cards at #milestones-YEAR with amounts hidden
+  by default and no names. This covers most of step 16.
+
 **Next step:** 12 (year-over-year comparison), then 16 (shareable cards); both were skipped.

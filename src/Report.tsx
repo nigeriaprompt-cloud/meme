@@ -32,7 +32,6 @@ export default function Report({ profile, year }: { profile: Profile; year: numb
   const summary = ([
     ['Money in', t.income], [spendWord, t.spending], [t.surplus < 0 ? 'Spending above income' : 'Income above spending', Math.abs(t.surplus)],
     ['Saved or invested', t.saved], ['Taken from savings', t.savingsWithdrawn],
-    ['Loans received', t.borrowed], ['Loan repayments', t.repaid],
     ['Moved to own accounts', t.ownTransferOut], ['Received from own accounts', t.ownTransferIn],
   ] as [string, number][]).filter(([, v], i) => i < 3 || v)
 
@@ -111,7 +110,7 @@ export default function Report({ profile, year }: { profile: Profile; year: numb
 
       <section className={`${section} break-inside-avoid text-sm text-ink/70`}>
         <h2 className="font-semibold text-ink">How this was calculated</h2>
-        <p className="mt-1">Own transfers, savings and loans are not counted as income or spending. Refunds count as money in.</p>
+        <p className="mt-1">Own transfers and savings are not counted as income or spending. Refunds count as money in.</p>
         {unknown.length > 0 && <p className="mt-1">{unknown.length} transactions are still marked “Other”. Categorise them for a clearer report.</p>}
         <p className="mt-1">Based only on the uploaded statements. This is not audited accounting or tax advice.</p>
       </section>

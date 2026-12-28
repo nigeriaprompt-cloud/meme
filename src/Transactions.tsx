@@ -2,7 +2,6 @@ import { formatDate, formatMonth } from './dates'
 import { useMemo, useState } from 'react'
 import { categories, payeeKey } from './categories'
 import Confirm from './Confirm'
-import OwnTransfers from './OwnTransfers'
 import { setCategory, type Profile } from './db'
 import { useEntries } from './useEntries'
 
@@ -76,7 +75,6 @@ export default function Transactions({ profile }: { profile: Profile }) {
       )}
       {error && <p role="alert" className="mt-2 text-money-out">{error}</p>}
 
-      <OwnTransfers rows={all} money={(minor) => money.format(minor / 100)} onError={setError} />
       <Confirm profile={profile} rows={all} money={(minor) => money.format(minor / 100)} onError={setError} />
 
       {shown.length === 0 ? (

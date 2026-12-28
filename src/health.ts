@@ -23,7 +23,6 @@ export interface Health {
 export const MIN_MONTHS = 3
 const LEFT_OVER_TARGET = 0.2 // share of money in left after spending, for full points
 const SAVING_TARGET = 0.1 // share of money in moved to savings
-const DEBT_LIMIT = 0.3 // loan repayments at this share of money in score nothing
 const CHARGES_LIMIT = 0.02 // bank charges at this share of spending score nothing
 const LIFESTYLE_SHARE = 0.3
 const LIFESTYLE = ['Eating out', 'Shopping', 'Subscriptions']
@@ -46,7 +45,6 @@ export function health(mode: Mode, entries: HealthEntry[]): Health | null {
   const green = months.filter((m) => m.surplus >= 0).length
   const saved = entries.filter(isSaving).reduce((s, e) => s + (e.direction === 'out' ? e.amountMinor : -e.amountMinor), 0)
   const savingRate = saved / t.income
-  const debt = t.repaid / t.income
   const charges = byCategory(entries, 'out').find((c) => c.category === 'Bank charges')?.amount ?? 0
   const chargeShare = t.spending ? charges / t.spending : 0
 
@@ -55,9 +53,9 @@ export function health(mode: Mode, entries: HealthEntry[]): Health | null {
     factors.push({ name, weight, points: Math.round(weight * clamp(share)), detail })
   const business = mode === 'business'
 
-  add('Income above spending', business ? 40 : 35, margin / LEFT_OVER_TARGET,
+  add('Income above spending', business ? 45 : 40, margin / LEFT_OVER_TARGET,
     `${percent(margin)} of money in was left after spending. Full points at ${percent(LEFT_OVER_TARGET)}.`)
-  add('Months in the green', business ? 30 : 25, green / months.length,
+  add('Months in the green', business ? 35 : 30, green / months.length,
     `${green} of ${months.length} months brought in at least what was spent.`)
   if (business) {
     const incomes = months.map((m) => m.income).sort((a, b) => a - b)
@@ -68,8 +66,6 @@ export function health(mode: Mode, entries: HealthEntry[]): Health | null {
     add('Saving', 20, savingRate / SAVING_TARGET,
       `${percent(Math.max(0, savingRate))} of money in went to savings. Full points at ${percent(SAVING_TARGET)}.`)
   }
-  add('Loan repayments', 10, 1 - debt / DEBT_LIMIT,
-    `${percent(debt)} of money in repaid loans. No points at ${percent(DEBT_LIMIT)} or more.`)
   add('Bank charges', business ? 0 : 10, 1 - chargeShare / CHARGES_LIMIT,
     `Charges were ${(chargeShare * 100).toFixed(2)}% of spending. No points at ${percent(CHARGES_LIMIT)} or more.`)
 

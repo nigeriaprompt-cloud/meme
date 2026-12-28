@@ -7,7 +7,6 @@ import Tiles from './Tiles'
 import { formatMonth } from './dates'
 import { charges, people, sent } from './people'
 import { Calendar, card, Clock, Recipients, Weekdays } from './SpendingCharts'
-import { unanswered } from './ownTransfers'
 import { useEntries } from './useEntries'
 
 export default function Dashboard({ profile, onYear }: { profile: Profile; onYear: (year?: number) => void }) {
@@ -56,17 +55,10 @@ export default function Dashboard({ profile, onYear }: { profile: Profile; onYea
       Open one and choose what it was.
     </a>
   )
-  const moves = unanswered(all).filter((p) => p.out.date.startsWith(`${year}-`)).length
-  const ownNotice = moves > 0 && (
-    <a href="#transactions" className="mt-4 block rounded-2xl border border-rose bg-white p-3 text-sm">
-      <strong>{moves} possible {moves === 1 ? 'move' : 'moves'} between your own accounts.</strong> Check them, so money is not counted twice.
-    </a>
-  )
   if (flow === 'in') {
     return (
       <>
         {flowSwitch}
-        {ownNotice}
         {toConfirm}
         <BusinessHome business={business} rows={all} year={year} years={available} onYear={setYear} money={money} />
       </>
@@ -95,7 +87,6 @@ export default function Dashboard({ profile, onYear }: { profile: Profile; onYea
   return (
     <>
       {flowSwitch}
-      {ownNotice}
       {toConfirm}
       <div className="mt-4 flex gap-2">
         <select aria-label="Year" className={select} value={year} onChange={(e) => { setYear(+e.target.value); setMonth('') }}>

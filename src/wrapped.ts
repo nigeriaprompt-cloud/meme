@@ -34,7 +34,7 @@ export function wrappedSlides(mode: Mode, entries: Txn[], year: number, money: (
 
   add('intro', 'MEME Wrapped', String(year),
     `${entries.length} transactions across ${months.length} ${months.length === 1 ? 'month' : 'months'}.${months.length < 12 ? ' Not a full year of data.' : ''}`)
-  if (t.income) add('in', 'Money that came in', money(t.income), 'Loans, savings withdrawals and own transfers are not counted.',
+  if (t.income) add('in', 'Money that came in', money(t.income), 'Savings withdrawals and own transfers are not counted.',
     { big: 'Money came in', note: HIDDEN })
   if (t.spending) {
     add('out', mode === 'business' ? 'Your expenses' : 'What you spent', money(t.spending),

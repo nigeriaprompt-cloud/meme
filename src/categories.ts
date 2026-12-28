@@ -6,7 +6,7 @@ import { palmpayBusinessCategory } from './import/palmpayBusiness'
 import type { ParsedRow } from './import/parse'
 import { reconcile } from './reconcile'
 
-const shared = ['Bank charges', 'Cash withdrawal', 'Airtime & data', 'Loans', 'Own transfer', 'Reversed', 'Unmatched', 'To confirm', 'Transfers', 'Other']
+const shared = ['Bank charges', 'Cash withdrawal', 'Airtime & data', 'Own transfer', 'Reversed', 'Unmatched', 'To confirm', 'Transfers', 'Other']
 
 export const categories: Record<Mode, string[]> = {
   personal: [
@@ -31,7 +31,6 @@ const common: Rule[] = [
   ['Own transfer', /\b(own (account|savings|wallet)|to self|self transfer)\b/],
   ['Cash withdrawal', /\b(atm|cash withdrawal|cash wdl)\b/, 'out'],
   ['Airtime & data', /\b(airtime|data (bundle|sub\w*|plan)|vtu|mtn|glo|airtel|9mobile|spectranet)\b/, 'out'],
-  ['Loans', /\b(loan|fairmoney|carbon|branch international|renmoney)\b/],
 ]
 
 const byMode: Record<Mode, Rule[]> = {
@@ -97,8 +96,13 @@ function bankCategory(mode: Mode, r: ParsedRow) {
   return r.bank === 'palmpay-business' ? palmpayBusinessCategory(r.description, r.direction, guess) : guess
 }
 
+const RETIRED = ['Loans']
+
 /** A choice on one transaction beats a remembered rule, which beats the automatic guess. */
-export function categorise<T extends ParsedRow & { category?: string }>(mode: Mode, rows: T[], rules: UserRule[]) {
+export function categorise<T extends ParsedRow & { category?: string }>(mode: Mode, entries: T[], saved: UserRule[]) {
+  const gone = (category?: string) => category !== undefined && RETIRED.includes(category)
+  const rows = entries.map((r) => (gone(r.category) ? { ...r, category: undefined } : r))
+  const rules = saved.filter((r) => !gone(r.category))
   const remembered = new Map(rules.map((r) => [`${r.direction}|${r.match}`, r.category]))
   const chosen = rows.map((r) => r.category !== undefined || remembered.has(`${r.direction}|${payeeKey(r.description)}`))
   const guessed = rows.map((r) => ({

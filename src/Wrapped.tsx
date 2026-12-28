@@ -24,7 +24,7 @@ export default function Wrapped({ profile, year }: { profile: Profile; year: num
   }
 
   return (
-    <main>
+    <main className="min-h-dvh">
       <Story year={year} onClose={close}
         items={slides.map((s) => ({
           ...s,

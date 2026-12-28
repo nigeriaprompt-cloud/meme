@@ -112,6 +112,24 @@ export function splitSections(sheet: Sheet): Sheet[] {
   return starts.map((start, n) => ({ name: `${sheet.name} (part ${n + 1})`, rows: sheet.rows.slice(start, starts[n + 1]) }))
 }
 
+/**
+ * Sheets whose every line also appears in another sheet, such as an "All transactions" copy.
+ * Reading both would count the money twice.
+ */
+export function copiedSheets(read: { rows: ParsedRow[] }[]): number[] {
+  const key = (r: ParsedRow) => [r.date, r.time, r.direction, r.amountMinor, r.ref, r.description, r.balanceMinor].join('|')
+  const sets = read.map((r) => new Set(r.rows.map(key)))
+  const dropped: number[] = []
+  read.forEach((r, i) => {
+    if (r.rows.length < 2) return
+    const copy = read.some((other, j) => j !== i && !dropped.includes(j) &&
+      (other.rows.length > r.rows.length || (other.rows.length === r.rows.length && j < i)) &&
+      r.rows.every((x) => sets[j].has(key(x))))
+    if (copy) dropped.push(i)
+  })
+  return dropped
+}
+
 export function readSheetResult(sheet: Sheet, mapping = detectMapping(sheet.rows)): SheetResult {
   const problem = mappingError(mapping)
   if (problem) return { name: sheet.name, mapping, problem, rows: [], skipped: [] }

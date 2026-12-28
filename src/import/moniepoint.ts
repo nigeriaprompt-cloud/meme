@@ -18,7 +18,7 @@ export const REPORTS: Record<Report, string> = {
 interface Section { name: string; rows: Cell[][] }
 
 /** The file name, sheet names and the lines above the column headings. Never the transactions. */
-const titles = (sections: Section[], fileName: string) =>
+export const titles = (sections: Section[], fileName: string) =>
   [fileName, ...sections.flatMap((s) => [s.name, ...s.rows.slice(0, findHeaderRow(s.rows) || 1).flat()])]
     .map((c) => String(c ?? '')).join(' ').toLowerCase().replace(/[_-]+/g, ' ')
 

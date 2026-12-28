@@ -76,7 +76,9 @@ const months = /^(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*$/
 
 /** Identifies "the same payee" by dropping reference numbers and month names. Empty if nothing is left. */
 export const payeeKey = (description: string) =>
-  words(description).split(' ').filter((w) => !/\d/.test(w) && !months.test(w)).join(' ')
+  // A line named only by an ID keeps it, or every such line would count as the same payee.
+  /^(pay id|order) /i.test(description) ? words(description)
+    : words(description).split(' ').filter((w) => !/\d/.test(w) && !months.test(w)).join(' ')
 
 export interface UserRule {
   match: string

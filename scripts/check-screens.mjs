@@ -53,6 +53,10 @@ async function createProfile(name, mode) {
   await page.getByRole('button', { name: 'Create profile' }).click()
 }
 
+const shot = async (name) => {
+  await page.waitForTimeout(700)
+  console.log(`SHOT ${name} ${(await page.screenshot({ type: 'jpeg', quality: 45 })).toString('base64')}`)
+}
 async function screens(label) {
   for (const hash of ['home', 'upload', 'transactions', 'insights', 'more', 'report-2026', 'whatif-2026', 'milestones-2026']) {
     await go(hash)
@@ -62,11 +66,13 @@ async function screens(label) {
   await go('milestones-2026')
   await page.getByLabel('Show amounts on cards').check()
   await check(`${label} milestones with amounts`)
+  if (label === 'business') await shot('grid')
   const download = page.waitForEvent('download')
   await page.getByRole('button', { name: /^Share:/ }).first().click()
   await download
   await page.locator('main li button').first().click()
   await check(`${label} milestone story`)
+  if (label === 'business') await shot('milestone')
   const fromStory = page.waitForEvent('download')
   await page.getByRole('button', { name: 'Share to status' }).click()
   await fromStory
@@ -83,11 +89,14 @@ async function screens(label) {
   for (const summary of await page.locator('summary').all()) await summary.click()
   await check(`${label} insights opened`)
   await go('wrapped-2026')
+  if (label === 'business') await shot('intro')
   const slidePicture = page.waitForEvent('download')
   await page.getByRole('button', { name: 'Share to status' }).click()
-  await slidePicture
+  const file = await (await slidePicture).path()
+  if (label === 'business') console.log(`SHOT picture ${(await (await import('node:fs/promises')).readFile(file)).toString('base64')}`)
   for (let i = 1; i <= 12; i++) {
     await check(`${label} wrapped slide ${i}`)
+    if (label === 'business' && i === 5) await shot('payee')
     const next = page.getByRole('button', { name: 'Next' })
     if (!(await next.count())) break
     await next.click()

@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
-import { inYear, years } from './calc'
+import { byCategory, inYear, isSpending, years } from './calc'
 import type { Profile } from './db'
 import BusinessHome from './BusinessHome'
+import Donut from './Donut'
 import Tiles from './Tiles'
 import { formatMonth } from './dates'
 import { charges, people, sent } from './people'
@@ -12,6 +13,7 @@ export default function Dashboard({ profile, onYear }: { profile: Profile; onYea
   const all = useEntries(profile)
   const [pickedYear, setYear] = useState<number>()
   const [month, setMonth] = useState('')
+  const [flow, setFlow] = useState<'in' | 'out'>('in')
   const [pickedMonth, setCalendarMonth] = useState('')
   const [pickedDay, setDay] = useState('')
   // The page heading shows the year on screen.
@@ -33,7 +35,25 @@ export default function Dashboard({ profile, onYear }: { profile: Profile; onYea
   const money = (minor: number) => format.format(minor / 100)
   const available = years(all)
   const year = pickedYear && available.includes(pickedYear) ? pickedYear : available[0]
-  if (profile.mode === 'business') return <BusinessHome rows={all} year={year} years={available} onYear={setYear} money={money} />
+  const business = profile.mode === 'business'
+  const flowSwitch = business && (
+    <div role="group" aria-label="Money in or out" className="mt-4 grid grid-cols-2 gap-1 rounded-2xl bg-lilac p-1">
+      {([['in', '↓ Money in'], ['out', '↑ Money out']] as const).map(([id, label]) => (
+        <button key={id} type="button" aria-pressed={flow === id} onClick={() => setFlow(id)}
+          className="rounded-xl py-3 font-semibold text-plum transition-colors duration-200 aria-pressed:bg-plum aria-pressed:text-white aria-pressed:shadow-md">
+          {label}
+        </button>
+      ))}
+    </div>
+  )
+  if (business && flow === 'in') {
+    return (
+      <>
+        {flowSwitch}
+        <BusinessHome rows={all} year={year} years={available} onYear={setYear} money={money} />
+      </>
+    )
+  }
   const yearRows = inYear(all, year)
   const yearPaid = sent(yearRows)
   const months = [...new Set(yearPaid.map((e) => e.date.slice(0, 7)))].sort()
@@ -51,10 +71,12 @@ export default function Dashboard({ profile, onYear }: { profile: Profile; onYea
   const monthMax = Math.max(1, ...monthTotals.map((x) => x.total))
   const airtime = rows.filter((r) => r.direction === 'out' && r.category === 'Airtime & data').reduce((s, e) => s + e.amountMinor, 0)
   const fees = charges(rows).total
+  const expenses = rows.filter(isSpending).reduce((s, e) => s + e.amountMinor, 0)
   const select = 'rounded-xl border border-ink/20 bg-white px-3 py-2'
 
   return (
     <>
+      {flowSwitch}
       <div className="mt-4 flex gap-2">
         <select aria-label="Year" className={select} value={year} onChange={(e) => { setYear(+e.target.value); setMonth('') }}>
           {available.map((y) => <option key={y}>{y}</option>)}
@@ -66,8 +88,8 @@ export default function Dashboard({ profile, onYear }: { profile: Profile; onYea
       </div>
 
       <section aria-live="polite" className="mt-4 rounded-3xl bg-linear-to-br from-plum to-[#3f1656] p-6 text-white shadow-xl shadow-plum/25">
-        <h2 className="text-sm font-medium tracking-wide text-white/80">You sent in {period}</h2>
-        <p key={period} className="mt-1 animate-rise text-4xl font-bold break-words">{money(total)}</p>
+        <h2 className="text-sm font-medium tracking-wide text-white/80">{business ? 'Money out,' : 'You sent in'} {period}</h2>
+        <p key={period} className="mt-1 animate-rise text-4xl font-bold break-words">{money(business ? expenses : total)}</p>
         <p className="mt-2 text-sm text-white/80">
           {paid.length} {paid.length === 1 ? 'payment' : 'payments'} to {people(paid, 'out').length} {people(paid, 'out').length === 1 ? 'person or place' : 'people and places'}, on {days} {days === 1 ? 'day' : 'days'}
         </p>
@@ -80,6 +102,13 @@ export default function Dashboard({ profile, onYear }: { profile: Profile; onYea
           ))}
         </dl>
       </section>
+
+      {business && expenses > 0 && (
+        <section className={card}>
+          <h2 className="text-lg font-semibold">Where the money went</h2>
+          <Donut items={byCategory(rows, 'out').map((c) => ({ name: c.category, total: c.amount }))} label="Expenses by category" money={money} />
+        </section>
+      )}
 
       {calendarMonth ? (
         <>

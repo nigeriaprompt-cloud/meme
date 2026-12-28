@@ -96,4 +96,6 @@
   Insights > Advice shows behaviour advice on money in and spending (src/advice.ts) instead of
   the "check this / unusual" findings. src/leaks.ts stays for other features.
 
+- 2026-12-28: business Home has a Money in / Money out switch (owner request).
+
 **Next step:** 12 (year-over-year comparison), then 16 (shareable cards); both were skipped.

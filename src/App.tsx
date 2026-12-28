@@ -7,6 +7,7 @@ import Insights from './Insights'
 import MusicButton from './MusicButton'
 import { db } from './db'
 import { pages } from './pages'
+import Milestones from './Milestones'
 import ProfileForm from './ProfileForm'
 import Report from './Report'
 import SecurityInfo from './SecurityInfo'
@@ -27,8 +28,10 @@ function usePage() {
   const report = hash.match(/^#report-(\d{4})$/)
   const wrapped = hash.match(/^#wrapped-(\d{4})$/)
   const whatIf = hash.match(/^#whatif-(\d{4})$/)
+  const milestone = hash.match(/^#milestones-(\d{4})$/)
   return {
     security: hash === '#security',
+    milestoneYear: milestone ? Number(milestone[1]) : undefined,
     whatIfYear: whatIf ? Number(whatIf[1]) : undefined,
     page: pages.find((p) => `#${p.id}` === hash) ?? pages[0],
     reportYear: report ? Number(report[1]) : undefined,
@@ -46,7 +49,7 @@ function Icon({ d }: { d: string }) {
 }
 
 export default function App() {
-  const { page, reportYear, wrappedYear, whatIfYear, security } = usePage()
+  const { page, reportYear, wrappedYear, whatIfYear, milestoneYear, security } = usePage()
   const data = useProfiles()
   const activeId = data?.active?.id
   const [homeYear, setHomeYear] = useState<number>()
@@ -86,7 +89,7 @@ export default function App() {
         <p className="flex items-center gap-2 font-display text-lg font-bold tracking-[0.2em] text-plum md:hidden print:flex">
           <img src="/icon.svg" alt="" className="size-7 rounded-lg" />MEME
         </p>
-        <h1 className="mt-3 text-3xl font-bold print:hidden">{security ? 'Your data is protected' : reportYear ? 'Annual report' : whatIfYear ? 'What if?' : page.id === 'home' ? `Year ${homeYear ?? new Date().getFullYear()}` : page.title}</h1>
+        <h1 className="mt-3 text-3xl font-bold print:hidden">{security ? 'Your data is protected' : milestoneYear ? 'Milestones' : reportYear ? 'Annual report' : whatIfYear ? 'What if?' : page.id === 'home' ? `Year ${homeYear ?? new Date().getFullYear()}` : page.title}</h1>
         {data?.active && !reportYear && !security && (
           <a href="#more" className="mt-2 inline-block max-w-full truncate rounded-full bg-lilac px-3 py-1 text-sm font-medium text-plum">
             {data.active.name} · {data.active.mode === 'personal' ? 'Personal' : 'Business'} · {data.active.currency}
@@ -104,6 +107,8 @@ export default function App() {
           <Report key={data.active.id} profile={data.active} year={reportYear} />
         ) : whatIfYear && data.active ? (
           <WhatIf key={`${data.active.id}-${whatIfYear}`} profile={data.active} year={whatIfYear} />
+        ) : milestoneYear && data.active ? (
+          <Milestones key={`${data.active.id}-${milestoneYear}`} profile={data.active} year={milestoneYear} />
         ) : page.id === 'more' ? (
           <Settings profiles={data.profiles} active={data.active} />
         ) : page.id === 'home' && data.active ? (

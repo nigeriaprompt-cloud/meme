@@ -54,11 +54,17 @@ async function createProfile(name, mode) {
 }
 
 async function screens(label) {
-  for (const hash of ['home', 'upload', 'transactions', 'insights', 'more', 'report-2026', 'whatif-2026']) {
+  for (const hash of ['home', 'upload', 'transactions', 'insights', 'more', 'report-2026', 'whatif-2026', 'milestones-2026']) {
     await go(hash)
     await page.waitForTimeout(500)
     await check(`${label} ${hash}`)
   }
+  await go('milestones-2026')
+  await page.getByLabel('Show amounts on cards').check()
+  await check(`${label} milestones with amounts`)
+  const download = page.waitForEvent('download')
+  await page.getByRole('button', { name: /^Share:/ }).first().click()
+  await download
   await go('transactions')
   await page.locator('main li button').first().click()
   await check(`${label} transaction opened`)

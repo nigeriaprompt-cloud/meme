@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { inYear, years } from './calc'
 import type { Profile } from './db'
+import Revenue from './Revenue'
 import { formatMonth } from './dates'
 import { charges, people, sent } from './people'
 import { Calendar, card, Clock, Recipients, Weekdays } from './SpendingCharts'
@@ -78,6 +79,8 @@ export default function Dashboard({ profile, onYear }: { profile: Profile; onYea
         </dl>
       </section>
 
+      {profile.mode === 'business' && <Revenue trend={yearRows} entries={rows} period={period} money={money} />}
+
       {calendarMonth ? (
         <>
           <Calendar entries={yearPaid} month={calendarMonth} months={months} money={money} day={day} onDay={setDay}
@@ -104,8 +107,9 @@ export default function Dashboard({ profile, onYear }: { profile: Profile; onYea
         </>
       ) : <p className={card}>No payments to people or places were found for {year}.</p>}
 
-      <div className="mt-3 grid grid-cols-3 gap-3">
+      <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
         {([
+          [`#milestones-${year}`, 'Milestones', 'Share your wins', 'M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6-5.4-3-5.4 3 1.1-6L3.2 9.4l6.1-.8z'],
           [`#wrapped-${year}`, 'Wrapped', `${year} story`, 'M8 5v14l11-7z'],
           [`#whatif-${year}`, 'What if?', 'Spend less', 'M4 7h10m4 0h2M4 17h4m4 0h8M16 5v4M10 15v4'],
           [`#report-${year}`, 'Report', 'Save as PDF', 'M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6'],

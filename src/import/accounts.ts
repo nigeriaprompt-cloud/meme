@@ -32,6 +32,8 @@ export interface Account {
   declaredCreditCount?: number
   /** Last day of the statement period; the closing balance is as of this date. */
   asOf?: string
+  report?: string // which kind of export this came from
+  details?: string[] // the report's own header lines
   check: AccountCheck
 }
 

@@ -116,3 +116,8 @@
   shared engine. New category "To confirm" for money whose purpose is unknown: not counted as income
   or spending until the person chooses. Failed/pending lines are skipped for every bank. Layouts come
   from the owner's description and invented samples; no real PalmPay file has been tested. No PDF.
+
+- 2026-12-28: owner request: Moniepoint adapter (src/import/moniepoint.ts): Standard, Extended,
+  Terminal, and Business Summary (never imported). A settlement is not counted as income when its
+  terminal sales are imported (matched by date, up to 2 days, and amount). Column layouts are
+  detected, fixtures are invented, no real Moniepoint file tested. Excel/CSV only, no PDF.

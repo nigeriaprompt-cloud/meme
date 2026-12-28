@@ -1,0 +1,8 @@
+Moniepoint Terminal Report (invented sample)
+
+Date,Terminal ID,Transaction Type,RRN,Amount,Fee,Status
+31/03/2026 09:00,SAMPLETERM1,Card Purchase,RRN001,"20,000.00",100.00,Successful
+31/03/2026 10:00,SAMPLETERM1,Card Purchase,RRN002,"10,500.00",52.50,Successful
+31/03/2026 11:00,SAMPLETERM1,Card Purchase,RRN003,"2,000.00",,Successful
+31/03/2026 11:05,SAMPLETERM1,Reversal,RRN003,"2,000.00",,Successful
+31/03/2026 12:00,SAMPLETERM1,Card Purchase,RRN004,"3,000.00",15.00,Failed

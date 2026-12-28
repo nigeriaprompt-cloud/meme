@@ -198,6 +198,13 @@ try {
 
   await importSample('palmpay-business.csv', 'palmpay business')
   await importSample('palmpay-consumer.csv', 'palmpay')
+  await importSample('moniepoint-terminal.csv', 'moniepoint terminal')
+  await importSample('moniepoint-standard.csv', 'moniepoint standard')
+  await go('upload')
+  await page.locator('input[type=file]').setInputFiles('public/samples/moniepoint-summary.csv')
+  await page.getByText('nothing will be imported').waitFor()
+  if (await page.getByRole('button', { name: /^Save/ }).count()) problems.push('summary report offers to save')
+  await check('moniepoint summary')
   await go('home')
   await page.getByText(/need your answer/).waitFor()
   await check('to confirm notice')

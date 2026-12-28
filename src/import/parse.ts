@@ -24,11 +24,15 @@ export interface ParsedRow {
   balanceMinor?: number
   account?: string // the statement's own name for the account, e.g. "Savings Account"
   ref?: string // transaction reference
-  bank?: 'opay' | 'palmpay' | 'palmpay-business' // set by a bank's own adapter
+  bank?: 'opay' | 'palmpay' | 'palmpay-business' | 'moniepoint' // set by a bank's own adapter
   relatedRef?: string // the order a refund or reversal refers to
   sessionId?: string
   payId?: string
   currency?: string
+  terminalId?: string
+  kind?: string // the statement's own transaction type
+  feeMinor?: number // a fee column on the same line
+  report?: 'standard' | 'extended' | 'summary' | 'terminal'
   owner?: string // account holder, when the statement names one
 }
 
@@ -56,6 +60,8 @@ type Field = keyof typeof names
 const extras = {
   sessionId: ['session id'],
   payId: ['pay id'],
+  terminalId: ['terminal id', 'terminal serial', 'terminal serial number'],
+  kind: ['transaction type', 'type'],
   currency: ['currency'],
   relatedRef: ['related order no', 'original order no', 'refund order no', 'related reference', 'original transaction id', 'refund reference'],
 }
@@ -91,13 +97,18 @@ export function detectDateOrder(values: Cell[]): DateOrder {
   return 'dmy'
 }
 
+const DIRECTION = /^(dr|cr|debit|credit|withdrawal|deposit|expense|income|in|out|money in|money out)$/
+
 export function detectMapping(rows: Cell[][], headerRow = findHeaderRow(rows)): Mapping {
   const header = rows[headerRow] ?? []
   const col = (f: Field) => findColumn(header, f)
   const debit = col('debit')
   const credit = col('credit')
-  const type = col('type')
   const date = col('date')
+  // A "Type" column only gives the direction if it actually says debit or credit.
+  const typeColumn = col('type')
+  const says = rows.slice(headerRow + 1, headerRow + 30).map((r) => norm(r[typeColumn])).filter(Boolean)
+  const type = !says.length || says.some((v) => DIRECTION.test(v)) ? typeColumn : -1
   return {
     headerRow,
     mode: debit >= 0 && credit >= 0 ? 'split' : type >= 0 ? 'typed' : 'signed',
@@ -105,13 +116,13 @@ export function detectMapping(rows: Cell[][], headerRow = findHeaderRow(rows)): 
     date,
     // A business report may have no narration column; its type or ID then names the line.
     description: col('description') >= 0 ? col('description')
-      : ['order no', 'pay id'].some((h) => header.map(norm).includes(h))
+      : ['order no', 'pay id', 'terminal id', 'rrn'].some((h) => header.map(norm).includes(h))
         ? ['transaction type', 'pay id', 'order no'].map((h) => header.map(norm).indexOf(h)).find((i) => i >= 0)!
         : -1,
     debit,
     credit,
     amount: col('amount'),
-    type,
+    type: typeColumn,
     balance: col('balance'),
   }
 }
@@ -186,7 +197,8 @@ export function mappingError(m: Mapping): string | null {
 
 export function parseRows(rows: Cell[][], m: Mapping) {
   const headings = (rows[m.headerRow] ?? []).map(norm)
-  const refColumn = headings.findIndex((h) => ['transaction reference', 'reference', 'transaction ref', 'transaction id', 'order no'].includes(h))
+  const refColumn = headings.findIndex((h) => ['transaction reference', 'reference', 'transaction ref', 'transaction id', 'order no', 'rrn', 'retrieval reference number'].includes(h))
+  const feeColumn = headings.findIndex((h) => ['fee', 'transaction fee', 'charge', 'charges'].includes(h))
   const statusColumn = headings.findIndex((h) => STATUS.includes(h))
   const extraColumns = Object.entries(extras).map(([field, known]) => [field, headings.findIndex((h) => known.includes(h))] as const)
   const label = headings[m.description] === 'pay id' ? 'Pay ID ' : headings[m.description] === 'order no' ? 'Order ' : ''
@@ -232,6 +244,7 @@ export function parseRows(rows: Cell[][], m: Mapping) {
       direction: signed > 0 ? 'in' : 'out',
       ...(balance === null ? {} : { balanceMinor: balance }),
       ...(refColumn >= 0 && text(row[refColumn]) ? { ref: text(row[refColumn]) } : {}),
+      ...(feeColumn >= 0 && parseAmount(row[feeColumn]) ? { feeMinor: Math.abs(parseAmount(row[feeColumn])!) } : {}),
       ...Object.fromEntries(extraColumns.filter(([, c]) => c >= 0 && text(row[c])).map(([field, c]) => [field, text(row[c])])),
     })
   })

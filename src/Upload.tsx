@@ -28,6 +28,8 @@ function detectBank(sheets: { rows: Cell[][] }[]): Bank {
   return guessBank(sheets) ? 'opay' : 'other'
 }
 
+const LEFT_OUT_ON_PURPOSE = ['Failed or pending transaction', 'Another currency']
+
 type ColumnKey = 'date' | 'description' | 'debit' | 'credit' | 'amount' | 'type' | 'balance'
 
 export default function Upload({ profile }: { profile: Profile }) {
@@ -98,7 +100,7 @@ export default function Upload({ profile }: { profile: Profile }) {
   const doubts = [
     ...read.filter((r) => r.problem).map((r) => `${r.name} could not be read.`),
     ...accounts.filter((a) => a.check.status === 'mismatch').map((a) => `${a.name} does not reconcile.`),
-    ...(result && result.skipped.length > result.valid.length / 10 ? ['Many rows were skipped.'] : []),
+    ...(result && result.skipped.filter((x) => !LEFT_OUT_ON_PURPOSE.includes(x.reason)).length > result.valid.length / 10 ? ['Many rows were skipped.'] : []),
     ...(opay && found.accounts.some((a) => a.kind === 'unknown') ? ['An account could not be identified as wallet or savings.'] : []),
   ]
   const repeated = palmpay && result ? repeatedIds(result.valid) : 0
@@ -357,7 +359,7 @@ export default function Upload({ profile }: { profile: Profile }) {
               </ul>
               {result.skipped.length > 0 && (
                 <details className="mt-2 text-sm">
-                  <summary className="cursor-pointer font-medium text-plum">See skipped rows</summary>
+                  <summary className="cursor-pointer py-1 font-medium text-plum">See skipped rows</summary>
                   <ul className="mt-1">
                     {result.skipped.slice(0, 50).map((s) => <li key={s.line}>Row {s.line}: {s.reason}</li>)}
                   </ul>

@@ -218,6 +218,9 @@ try {
   await page.waitForFunction((n) => document.querySelectorAll('select[aria-label^="What was"]').length !== n || n === 10, before)
 
   await go('more')
+  await page.locator('footer').scrollIntoViewIfNeeded()
+  await page.waitForTimeout(600)
+  console.log(`SHOT footer ${(await page.screenshot({ type: 'jpeg', quality: 50 })).toString('base64')}`)
   await page.getByLabel('New passcode').fill('sample passcode')
   await page.getByLabel('Repeat passcode').fill('sample passcode')
   await page.getByRole('button', { name: 'Set passcode' }).click()

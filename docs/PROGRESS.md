@@ -92,4 +92,8 @@
   Home (business profiles), and shareable milestone cards at #milestones-YEAR with amounts hidden
   by default and no names. This covers most of step 16.
 
+- 2026-12-28: owner request: business Home is now about money coming in (src/BusinessHome.tsx).
+  Insights > Advice shows behaviour advice on money in and spending (src/advice.ts) instead of
+  the "check this / unusual" findings. src/leaks.ts stays for other features.
+
 **Next step:** 12 (year-over-year comparison), then 16 (shareable cards); both were skipped.

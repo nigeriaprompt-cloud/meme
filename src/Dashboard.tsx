@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { inYear, years } from './calc'
 import type { Profile } from './db'
-import Revenue from './Revenue'
+import BusinessHome from './BusinessHome'
+import Tiles from './Tiles'
 import { formatMonth } from './dates'
 import { charges, people, sent } from './people'
 import { Calendar, card, Clock, Recipients, Weekdays } from './SpendingCharts'
@@ -32,6 +33,7 @@ export default function Dashboard({ profile, onYear }: { profile: Profile; onYea
   const money = (minor: number) => format.format(minor / 100)
   const available = years(all)
   const year = pickedYear && available.includes(pickedYear) ? pickedYear : available[0]
+  if (profile.mode === 'business') return <BusinessHome rows={all} year={year} years={available} onYear={setYear} money={money} />
   const yearRows = inYear(all, year)
   const yearPaid = sent(yearRows)
   const months = [...new Set(yearPaid.map((e) => e.date.slice(0, 7)))].sort()
@@ -79,8 +81,6 @@ export default function Dashboard({ profile, onYear }: { profile: Profile; onYea
         </dl>
       </section>
 
-      {profile.mode === 'business' && <Revenue trend={yearRows} entries={rows} period={period} money={money} />}
-
       {calendarMonth ? (
         <>
           <Calendar entries={yearPaid} month={calendarMonth} months={months} money={money} day={day} onDay={setDay}
@@ -107,22 +107,7 @@ export default function Dashboard({ profile, onYear }: { profile: Profile; onYea
         </>
       ) : <p className={card}>No payments to people or places were found for {year}.</p>}
 
-      <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {([
-          [`#milestones-${year}`, 'Milestones', 'Share your wins', 'M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6-5.4-3-5.4 3 1.1-6L3.2 9.4l6.1-.8z'],
-          [`#wrapped-${year}`, 'Wrapped', `${year} story`, 'M8 5v14l11-7z'],
-          [`#whatif-${year}`, 'What if?', 'Spend less', 'M4 7h10m4 0h2M4 17h4m4 0h8M16 5v4M10 15v4'],
-          [`#report-${year}`, 'Report', 'Save as PDF', 'M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6'],
-        ] as const).map(([href, title, hint, icon]) => (
-          <a key={title} href={href} className="flex flex-col items-center gap-1 rounded-2xl border border-plum/10 bg-white px-1 py-3 text-center shadow-sm">
-            <span className="flex size-10 items-center justify-center rounded-full bg-lilac text-plum">
-              <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={icon} /></svg>
-            </span>
-            <span className="text-sm font-semibold">{title}</span>
-            <span className="text-xs text-ink/70">{hint}</span>
-          </a>
-        ))}
-      </div>
+      <Tiles year={year} />
     </>
   )
 }

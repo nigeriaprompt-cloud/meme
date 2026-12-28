@@ -20,7 +20,7 @@ export const pages = [
   {
     id: 'insights', label: 'Insights', title: 'Insights',
     emptyTitle: 'No insights yet',
-    emptyText: 'Money leaks and advice will appear here, each with its supporting figures.',
+    emptyText: 'Advice on your money in and spending will appear here.',
     icon: 'M12 3a6 6 0 00-3 11v3h6v-3a6 6 0 00-3-11zM10 21h4',
   },
   {

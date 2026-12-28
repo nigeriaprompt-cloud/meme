@@ -2,8 +2,9 @@ import { formatDate } from './dates'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useState, type ChangeEvent } from 'react'
 import { deleteImport, readImports, readTransactions, saveImport, type Profile } from './db'
-import { readSheetResult, splitSections, type Sheet } from './import/accounts'
+import { copiedSheets, readSheetResult, splitSections, type Sheet } from './import/accounts'
 import { categorise } from './categories'
+import { bankName } from './import/banks'
 import { applyOpay, describe, guessBank } from './import/opay'
 import { applyKuda, looksLikeKuda } from './import/kuda'
 import { applyMoniepoint, looksLikeMoniepoint, reportDetails, reportType, REPORTS, sameReference, type Report } from './import/moniepoint'
@@ -32,7 +33,7 @@ function detectBank(sheets: { name: string; rows: Cell[][] }[], fileName: string
   return guessBank(sheets) ? 'opay' : 'other'
 }
 
-const LEFT_OUT_ON_PURPOSE = ['Failed or pending transaction', 'Another currency']
+const LEFT_OUT_ON_PURPOSE = ['Failed or pending transaction', 'Another currency', 'Total or balance line, not a transaction', 'Balance summary, not a transaction']
 
 type ColumnKey = 'date' | 'description' | 'debit' | 'credit' | 'amount' | 'type' | 'balance'
 
@@ -98,11 +99,18 @@ export default function Upload({ profile }: { profile: Profile }) {
       return out.account ? { ...out, account: { ...out.account, details: reportDetails(file!.sheets[i], out.mapping) } } : out
     })
     : bank === 'other' ? plain : plain.map(adapters[bank])
-  const read = adapted.map((r) => {
+  // Other banks: label the lines with the bank's name, so accounts can be told apart.
+  const institution = file && bank === 'other' ? bankName(file.sheets, file.name) : undefined
+  const converted = adapted.map((r) => {
     const foreign = (row: { currency?: string }) => !!row.currency && row.currency.toUpperCase() !== profile.currency
     return r.rows.some(foreign)
       ? { ...r, rows: r.rows.filter((x) => !foreign(x)), skipped: [...r.skipped, ...r.rows.filter(foreign).map(() => ({ line: 0, reason: 'Another currency' }))] }
       : r
+  })
+  const copies = copiedSheets(converted)
+  const read = converted.map((r, i) => {
+    if (copies.includes(i)) return { ...r, rows: [], account: undefined }
+    return institution ? { ...r, rows: r.rows.map((x) => ({ ...x, account: x.account ?? institution })) } : r
   })
   const problem = read[shown]?.problem
   const readable = read.filter((r) => !r.problem)
@@ -245,7 +253,7 @@ export default function Upload({ profile }: { profile: Profile }) {
               <p className="font-medium">{file.sheets.length} sheets found, all will be saved together</p>
               <ul className="mt-1">
                 {read.map((r, i) => (
-                  <li key={i}>{r.name}: {r.problem ? `not read. ${r.problem}` : `${r.rows.length} rows`}</li>
+                  <li key={i}>{r.name}: {r.problem ? `not read. ${r.problem}` : copies.includes(i) ? 'left out, it repeats another sheet' : `${r.rows.length} rows`}</li>
                 ))}
               </ul>
               <label className="mt-2 block font-medium">
@@ -267,6 +275,7 @@ export default function Upload({ profile }: { profile: Profile }) {
               <option value="other">GTBank, UBA, Access, Zenith, First Bank or other</option>
             </select>
           </label>
+          {institution && <p className="mt-2 text-sm font-medium">Bank detected: {institution}</p>}
           {opay && (
             <dl className="mt-3 rounded-2xl bg-lilac p-3 text-sm">
               {([

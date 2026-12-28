@@ -68,6 +68,8 @@ const extras = {
   relatedRef: ['related order no', 'original order no', 'refund order no', 'related reference', 'original transaction id', 'refund reference'],
 }
 const STATUS = ['status', 'transaction status', 'order status']
+// Balance and total lines inside a table are not money moving.
+const SUMMARY = /^\W*((opening|closing) balance|balance (brought|carried) forward|(grand )?totals?\W*$)/i
 const NOT_COMPLETED = /^(failed|fail|declined|pending|cancell?ed|unsuccessful|processing)$/
 
 // Earlier names win, so "Transaction Date" is preferred over "Value Date".
@@ -83,7 +85,8 @@ function findColumn(header: Cell[], field: Field) {
 export function findHeaderRow(rows: Cell[][]) {
   let best = 0
   let bestScore = 0
-  rows.slice(0, 30).forEach((row, i) => {
+  // Some statements put a long summary above the table.
+  rows.slice(0, 60).forEach((row, i) => {
     const score = (Object.keys(names) as Field[]).filter((f) => findColumn(row, f) >= 0).length
     if (score > bestScore) [best, bestScore] = [i, score]
   })
@@ -140,7 +143,11 @@ function iso(y: number, m: number, d: number) {
 
 export function parseDate(c: Cell, order: DateOrder): string | null {
   if (c instanceof Date) return isNaN(+c) ? null : iso(c.getUTCFullYear(), c.getUTCMonth() + 1, c.getUTCDate())
-  const s = text(c)
+  // A date cell saved without date formatting is Excel's day number.
+  if (typeof c === 'number') {
+    return c > 30_000 && c < 60_000 ? new Date(Math.round((c - 25_569) * 86_400_000)).toISOString().slice(0, 10) : null
+  }
+  const s = text(c).replace(/^(\d{1,2})(st|nd|rd|th)\b/i, '$1')
   let m = s.match(/^(\d{4})[/.-](\d{1,2})[/.-](\d{1,2})(?:$|[ T])/)
   if (m) return iso(+m[1], +m[2], +m[3])
   m = s.match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4}|\d{2})(?:$|[ T])/)
@@ -149,6 +156,11 @@ export function parseDate(c: Cell, order: DateOrder): string | null {
   if (m) {
     const month = months.indexOf(m[2].slice(0, 3).toLowerCase()) + 1
     return month ? iso(+m[3], month, +m[1]) : null
+  }
+  m = s.match(/^([a-z]{3,9})\.? (\d{1,2}),? (\d{4})(?:$|[ T,])/i)
+  if (m) {
+    const month = months.indexOf(m[1].slice(0, 3).toLowerCase()) + 1
+    return month ? iso(+m[3], month, +m[2]) : null
   }
   return null
 }
@@ -170,6 +182,8 @@ export function parseTime(c: Cell): string | undefined {
 export function parseAmount(c: Cell): number | null {
   if (typeof c === 'number') return Number.isFinite(c) ? Math.round(c * 100) : null
   let s = text(c).toUpperCase().replace(/NGN|USD|GBP|EUR|GHS|KES|ZAR|KSH|GH₵|[₦$£€,\s]/g, '')
+    .replace(/^([+-]?)N(?=[\d.])/, '$1') // "N5,000" is how some banks write naira
+    .replace(/^\+/, '')
   let sign = 1
   const suffix = s.match(/(DR|CR)$/)
   if (suffix) {
@@ -212,12 +226,13 @@ export function parseRows(rows: Cell[][], m: Mapping) {
     const skip = (reason: string) => skipped.push({ line: i + 1, reason })
     const date = parseDate(row[m.date], m.dateOrder)
     if (!date) return skip('No readable date')
+    if (SUMMARY.test(text(row[m.description]))) return skip('Total or balance line, not a transaction')
     // Money did not move on these.
     if (statusColumn >= 0 && NOT_COMPLETED.test(norm(row[statusColumn]))) return skip('Failed or pending transaction')
 
     let signed: number
     if (m.mode === 'split') {
-      const read = (c: Cell) => (['', '-', '--'].includes(text(c)) ? 0 : parseAmount(c))
+      const read = (c: Cell) => (['', '-', '--', '—', '–', 'N/A'].includes(text(c)) ? 0 : parseAmount(c))
       const out = read(row[m.debit])
       const into = read(row[m.credit])
       if (out === null || into === null) return skip('Amount is not a number')

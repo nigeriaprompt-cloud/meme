@@ -126,3 +126,8 @@
   UBA, Access and other banks; a "What were these?" list on Transactions for items to confirm; advice
   says when items are waiting; removed the "later build step" message. Still no PDF (needs a PDF
   library, and package installs are blocked in this account's build sessions). Not done: step 12.
+
+- 2026-12-28: owner request: accuracy pass. Fixed: opening/closing/total lines counted as money;
+  "+5,000", "N5,000", "May 1, 2026" and Excel day numbers skipped. A sheet that repeats another is
+  left out. Bank name read from titles/file name. Transactions asks about possible moves between own
+  banks (same amount, within a day). OPay handling unchanged.

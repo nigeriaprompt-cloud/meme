@@ -1,0 +1,4 @@
+Trans. Date,Value Date,Reference,Debits,Credits,Balance,Remarks
+01-May-26,01-May-26,GTSAMPLE1,,"100,000.00","110,000.00",Salary May from Sample Ltd
+02-May-26,02-May-26,GTSAMPLE2,"25,000.00",,"85,000.00",Transfer to Chi Sample
+03-May-26,03-May-26,GTSAMPLE3,26.88,,"84,973.12",SMS alert charge

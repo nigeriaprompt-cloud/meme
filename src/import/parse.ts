@@ -24,12 +24,13 @@ export interface ParsedRow {
   balanceMinor?: number
   account?: string // the statement's own name for the account, e.g. "Savings Account"
   ref?: string // transaction reference
-  bank?: 'opay' | 'palmpay' | 'palmpay-business' | 'moniepoint' // set by a bank's own adapter
+  bank?: 'opay' | 'palmpay' | 'palmpay-business' | 'moniepoint' | 'kuda' // set by a bank's own adapter
   relatedRef?: string // the order a refund or reversal refers to
   sessionId?: string
   payId?: string
   currency?: string
   terminalId?: string
+  party?: string // the other person or business, when in its own column
   kind?: string // the statement's own transaction type
   feeMinor?: number // a fee column on the same line
   report?: 'standard' | 'extended' | 'summary' | 'terminal'
@@ -42,13 +43,13 @@ export interface Skipped {
 }
 
 const text = (c: Cell) => (c == null ? '' : String(c)).trim()
-const norm = (c: Cell) => text(c).toLowerCase().replace(/\(.*?\)/g, ' ').replace(/[^a-z]+/g, ' ').trim()
+const norm = (c: Cell) => text(c).toLowerCase().replace(/\(.*?\)/g, ' ').replace(/[^a-z]+/g, ' ').replace(/\b(ngn|naira)\b/g, '').trim()
 
 const names = {
-  date: ['date', 'transaction date', 'trans date', 'txn date', 'date time', 'trans time', 'transaction time', 'posting date', 'posted date', 'value date', 'transaction date time', 'created time', 'time'],
-  description: ['description', 'narration', 'details', 'transaction details', 'transaction detail', 'particulars', 'remarks', 'memo', 'payee'],
-  debit: ['debit', 'debits', 'debit amount', 'withdrawal', 'withdrawals', 'money out', 'paid out', 'expense', 'amount out', 'debit amt', 'dr amount', 'outflow'],
-  credit: ['credit', 'credits', 'credit amount', 'deposit', 'deposits', 'lodgement', 'money in', 'paid in', 'income', 'amount in', 'credit amt', 'cr amount', 'inflow'],
+  date: ['date', 'transaction date', 'trans date', 'tran date', 'txn date', 'date time', 'trans time', 'transaction time', 'posting date', 'posted date', 'value date', 'transaction date time', 'created time', 'time'],
+  description: ['description', 'narration', 'details', 'transaction details', 'transaction detail', 'transaction description', 'transaction remarks', 'narrative', 'particulars', 'remarks', 'memo', 'payee'],
+  debit: ['debit', 'debits', 'debit amount', 'withdrawal', 'withdrawals', 'money out', 'paid out', 'expense', 'amount out', 'debit amt', 'dr amount', 'outflow', 'pay out'],
+  credit: ['credit', 'credits', 'credit amount', 'deposit', 'deposits', 'lodgement', 'money in', 'paid in', 'income', 'amount in', 'credit amt', 'cr amount', 'inflow', 'pay in', 'lodgements', 'lodgments'],
   amount: ['amount', 'transaction amount', 'value'],
   type: ['in out', 'type', 'transaction type', 'dr cr', 'cr dr', 'debit credit'],
   balance: ['balance', 'running balance', 'balance after', 'closing balance', 'available balance'],
@@ -60,6 +61,7 @@ type Field = keyof typeof names
 const extras = {
   sessionId: ['session id'],
   payId: ['pay id'],
+  party: ['to from'],
   terminalId: ['terminal id', 'terminal serial', 'terminal serial number'],
   kind: ['transaction type', 'type'],
   currency: ['currency'],

@@ -1,0 +1,9 @@
+Kuda statement (invented sample)
+
+Date/Time,Money In,Money out,Category,To / From,Description,Balance
+01/05/26 09:00:00,"40,000.00",,Inward transfer,Ada Sample,Transfer,"50,000.00"
+02/05/26 10:00:00,,"5,000.00",Transfers,Bola Sample,Transfer,"45,000.00"
+02/05/26 10:00:00,,10.00,Fees,,Transfer fee,"44,990.00"
+03/05/26 08:00:00,,"2,000.00",Savings,,Spend+Save,"42,990.00"
+04/05/26 00:05:00,25.00,,Interest,,Interest earned,"43,015.00"
+05/05/26 12:00:00,,"1,000.00",Airtime,,Airtime MTN,"42,015.00"

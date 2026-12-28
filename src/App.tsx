@@ -132,7 +132,7 @@ export default function App() {
               <Icon d={page.icon} />
             </div>
             <h2 className="mt-4 text-lg font-semibold">{saved ? `${saved} transactions saved` : page.emptyTitle}</h2>
-            <p className="mx-auto mt-2 max-w-sm text-ink/70">{saved ? 'They are stored on this device. See them under Transactions. See your totals on Home. Advice arrives in a later build step.' : page.emptyText}
+            <p className="mx-auto mt-2 max-w-sm text-ink/70">{saved ? 'They are stored on this device. See them under Transactions, and your totals on Home.' : page.emptyText}
             </p>
           </section>
         )}

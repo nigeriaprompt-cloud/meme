@@ -121,3 +121,8 @@
   Terminal, and Business Summary (never imported). A settlement is not counted as income when its
   terminal sales are imported (matched by date, up to 2 days, and amount). Column layouts are
   detected, fixtures are invented, no real Moniepoint file tested. Excel/CSV only, no PDF.
+
+- 2026-12-28: owner request: Kuda adapter (src/import/kuda.ts); wider column detection for GTBank,
+  UBA, Access and other banks; a "What were these?" list on Transactions for items to confirm; advice
+  says when items are waiting; removed the "later build step" message. Still no PDF (needs a PDF
+  library, and package installs are blocked in this account's build sessions). Not done: step 12.

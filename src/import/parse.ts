@@ -24,7 +24,7 @@ export interface ParsedRow {
   balanceMinor?: number
   account?: string // the statement's own name for the account, e.g. "Savings Account"
   ref?: string // transaction reference
-  bank?: 'opay' | 'palmpay' | 'palmpay-business' // set by a bank's own adapter
+  bank?: 'opay' | 'palmpay' | 'palmpay-business' | 'moniepoint' // set by a bank's own adapter
   relatedRef?: string // the order a refund or reversal refers to
   sessionId?: string
   payId?: string

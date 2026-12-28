@@ -48,10 +48,18 @@ export default function Dashboard({ profile, onYear }: { profile: Profile; onYea
       ))}
     </div>
   )
+  const waiting = inYear(all, year).filter((r) => r.category === 'To confirm').length
+  const toConfirm = waiting > 0 && (
+    <a href="#transactions" className="mt-4 block rounded-2xl border border-rose bg-white p-3 text-sm">
+      <strong>{waiting} {waiting === 1 ? 'transaction needs' : 'transactions need'} your answer.</strong> They are not counted yet.
+      Open one and choose what it was.
+    </a>
+  )
   if (flow === 'in') {
     return (
       <>
         {flowSwitch}
+        {toConfirm}
         <BusinessHome business={business} rows={all} year={year} years={available} onYear={setYear} money={money} />
       </>
     )
@@ -79,6 +87,7 @@ export default function Dashboard({ profile, onYear }: { profile: Profile; onYea
   return (
     <>
       {flowSwitch}
+      {toConfirm}
       <div className="mt-4 flex gap-2">
         <select aria-label="Year" className={select} value={year} onChange={(e) => { setYear(+e.target.value); setMonth('') }}>
           {available.map((y) => <option key={y}>{y}</option>)}

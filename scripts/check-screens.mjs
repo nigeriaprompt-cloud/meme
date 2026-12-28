@@ -196,6 +196,12 @@ try {
   await go('insights')
   await check('opay people')
 
+  await importSample('palmpay-business.csv', 'palmpay business')
+  await importSample('palmpay-consumer.csv', 'palmpay')
+  await go('home')
+  await page.getByText(/need your answer/).waitFor()
+  await check('to confirm notice')
+
   await go('more')
   await page.getByLabel('New passcode').fill('sample passcode')
   await page.getByLabel('Repeat passcode').fill('sample passcode')

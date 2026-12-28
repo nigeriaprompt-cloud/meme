@@ -24,7 +24,11 @@ export interface ParsedRow {
   balanceMinor?: number
   account?: string // the statement's own name for the account, e.g. "Savings Account"
   ref?: string // transaction reference
-  bank?: 'opay' // set by a bank's own adapter
+  bank?: 'opay' | 'palmpay' | 'palmpay-business' // set by a bank's own adapter
+  relatedRef?: string // the order a refund or reversal refers to
+  sessionId?: string
+  payId?: string
+  currency?: string
   owner?: string // account holder, when the statement names one
 }
 
@@ -37,16 +41,26 @@ const text = (c: Cell) => (c == null ? '' : String(c)).trim()
 const norm = (c: Cell) => text(c).toLowerCase().replace(/\(.*?\)/g, ' ').replace(/[^a-z]+/g, ' ').trim()
 
 const names = {
-  date: ['date', 'transaction date', 'trans date', 'txn date', 'date time', 'trans time', 'transaction time', 'posting date', 'posted date', 'value date', 'transaction date time'],
-  description: ['description', 'narration', 'details', 'transaction details', 'particulars', 'remarks', 'memo', 'payee'],
+  date: ['date', 'transaction date', 'trans date', 'txn date', 'date time', 'trans time', 'transaction time', 'posting date', 'posted date', 'value date', 'transaction date time', 'created time', 'time'],
+  description: ['description', 'narration', 'details', 'transaction details', 'transaction detail', 'particulars', 'remarks', 'memo', 'payee'],
   debit: ['debit', 'debits', 'debit amount', 'withdrawal', 'withdrawals', 'money out', 'paid out', 'expense', 'amount out', 'debit amt', 'dr amount', 'outflow'],
   credit: ['credit', 'credits', 'credit amount', 'deposit', 'deposits', 'lodgement', 'money in', 'paid in', 'income', 'amount in', 'credit amt', 'cr amount', 'inflow'],
   amount: ['amount', 'transaction amount', 'value'],
-  type: ['type', 'transaction type', 'dr cr', 'cr dr', 'debit credit'],
+  type: ['in out', 'type', 'transaction type', 'dr cr', 'cr dr', 'debit credit'],
   balance: ['balance', 'running balance', 'balance after', 'closing balance', 'available balance'],
 }
 
 type Field = keyof typeof names
+
+// Extra details some statements carry, kept with the row as evidence.
+const extras = {
+  sessionId: ['session id'],
+  payId: ['pay id'],
+  currency: ['currency'],
+  relatedRef: ['related order no', 'original order no', 'refund order no', 'related reference', 'original transaction id', 'refund reference'],
+}
+const STATUS = ['status', 'transaction status', 'order status']
+const NOT_COMPLETED = /^(failed|fail|declined|pending|cancell?ed|unsuccessful|processing)$/
 
 // Earlier names win, so "Transaction Date" is preferred over "Value Date".
 function findColumn(header: Cell[], field: Field) {
@@ -89,7 +103,11 @@ export function detectMapping(rows: Cell[][], headerRow = findHeaderRow(rows)): 
     mode: debit >= 0 && credit >= 0 ? 'split' : type >= 0 ? 'typed' : 'signed',
     dateOrder: detectDateOrder(rows.slice(headerRow + 1).map((r) => r[date])),
     date,
-    description: col('description'),
+    // A business report may have no narration column; its type or ID then names the line.
+    description: col('description') >= 0 ? col('description')
+      : ['order no', 'pay id'].some((h) => header.map(norm).includes(h))
+        ? ['transaction type', 'pay id', 'order no'].map((h) => header.map(norm).indexOf(h)).find((i) => i >= 0)!
+        : -1,
     debit,
     credit,
     amount: col('amount'),
@@ -168,7 +186,10 @@ export function mappingError(m: Mapping): string | null {
 
 export function parseRows(rows: Cell[][], m: Mapping) {
   const headings = (rows[m.headerRow] ?? []).map(norm)
-  const refColumn = headings.findIndex((h) => ['transaction reference', 'reference', 'transaction ref', 'transaction id'].includes(h))
+  const refColumn = headings.findIndex((h) => ['transaction reference', 'reference', 'transaction ref', 'transaction id', 'order no'].includes(h))
+  const statusColumn = headings.findIndex((h) => STATUS.includes(h))
+  const extraColumns = Object.entries(extras).map(([field, known]) => [field, headings.findIndex((h) => known.includes(h))] as const)
+  const label = headings[m.description] === 'pay id' ? 'Pay ID ' : headings[m.description] === 'order no' ? 'Order ' : ''
   const valid: ParsedRow[] = []
   const skipped: Skipped[] = []
   const timeColumn = (rows[m.headerRow] ?? []).map(norm).indexOf('time')
@@ -177,6 +198,8 @@ export function parseRows(rows: Cell[][], m: Mapping) {
     const skip = (reason: string) => skipped.push({ line: i + 1, reason })
     const date = parseDate(row[m.date], m.dateOrder)
     if (!date) return skip('No readable date')
+    // Money did not move on these.
+    if (statusColumn >= 0 && NOT_COMPLETED.test(norm(row[statusColumn]))) return skip('Failed or pending transaction')
 
     let signed: number
     if (m.mode === 'split') {
@@ -204,11 +227,12 @@ export function parseRows(rows: Cell[][], m: Mapping) {
     valid.push({
       date,
       ...(time ? { time } : {}),
-      description: text(row[m.description]) || '(no description)',
+      description: text(row[m.description]) ? label + text(row[m.description]) : '(no description)',
       amountMinor: Math.abs(signed),
       direction: signed > 0 ? 'in' : 'out',
       ...(balance === null ? {} : { balanceMinor: balance }),
       ...(refColumn >= 0 && text(row[refColumn]) ? { ref: text(row[refColumn]) } : {}),
+      ...Object.fromEntries(extraColumns.filter(([, c]) => c >= 0 && text(row[c])).map(([field, c]) => [field, text(row[c])])),
     })
   })
   return { valid, skipped }

@@ -1,0 +1,12 @@
+Transaction Date,Transaction Detail,Money In (NGN),Money Out (NGN),Transaction ID
+01/03/2026 09:00:00,Received from Ada Sample,"50,000.00",,PPSAMPLE001
+02/03/2026 10:00:00,Send to Bola Sample,,"10,000.00",PPSAMPLE002
+02/03/2026 10:00:00,Electronic Money Transfer Levy,,50.00,PPSAMPLE002
+03/03/2026 00:10:00,CashBox Interest,120.50,,PPSAMPLE003
+04/03/2026 12:00:00,Disbursement-Cash loan,"20,000.00",,PPSAMPLE004
+05/03/2026 08:30:00,Airtime Top-up MTN,,"1,000.00",PPSAMPLE005
+06/03/2026 14:00:00,Send to Chi Sample,,"3,000.00",PPSAMPLE006
+06/03/2026 14:01:00,Reversal of Send to Chi Sample,"3,000.00",,PPSAMPLE007
+07/03/2026 15:00:00,Bank transfer charge,,10.00,PPSAMPLE008
+08/03/2026 16:00:00,Refund from Sample Store,500.00,,PPSAMPLE009
+09/03/2026 17:00:00,Cash loan repayment,,"5,000.00",PPSAMPLE010

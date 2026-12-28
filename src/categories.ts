@@ -1,8 +1,10 @@
 import type { Mode } from './db'
+import { palmpayCategory } from './import/palmpay'
+import { palmpayBusinessCategory } from './import/palmpayBusiness'
 import type { ParsedRow } from './import/parse'
 import { reconcile } from './reconcile'
 
-const shared = ['Bank charges', 'Cash withdrawal', 'Airtime & data', 'Loans', 'Own transfer', 'Reversed', 'Unmatched', 'Transfers', 'Other']
+const shared = ['Bank charges', 'Cash withdrawal', 'Airtime & data', 'Loans', 'Own transfer', 'Reversed', 'Unmatched', 'To confirm', 'Transfers', 'Other']
 
 export const categories: Record<Mode, string[]> = {
   personal: [
@@ -82,6 +84,13 @@ export interface UserRule {
   category: string
 }
 
+/** The shared guess, refined by the bank the line came from. */
+function bankCategory(mode: Mode, r: ParsedRow) {
+  const guess = autoCategory(mode, r.description, r.direction)
+  if (r.bank === 'palmpay') return palmpayCategory(r.description, r.direction, guess)
+  return r.bank === 'palmpay-business' ? palmpayBusinessCategory(r.description, r.direction, guess) : guess
+}
+
 /** A choice on one transaction beats a remembered rule, which beats the automatic guess. */
 export function categorise<T extends ParsedRow & { category?: string }>(mode: Mode, rows: T[], rules: UserRule[]) {
   const remembered = new Map(rules.map((r) => [`${r.direction}|${r.match}`, r.category]))
@@ -89,7 +98,7 @@ export function categorise<T extends ParsedRow & { category?: string }>(mode: Mo
   return reconcile(cancelReversals(rows, rows.map((r) => ({
     ...r,
     category: r.category ?? remembered.get(`${r.direction}|${payeeKey(r.description)}`)
-      ?? autoCategory(mode, r.description, r.direction),
+      ?? bankCategory(mode, r),
   }))), chosen)
 }
 
@@ -105,15 +114,23 @@ function cancelReversals<T extends ParsedRow & { category: string }>(original: {
   const used = new Set<number>()
   const at = (r: ParsedRow) => `${r.date} ${r.time ?? ''}`
   rows.forEach((back, i) => {
-    if (back.direction !== 'in' || original[i].category || !REVERSAL.test(back.description)) return
+    if (original[i].category) return
+    const refund = back.bank === 'palmpay' && /refund/i.test(back.description)
+    if (!back.relatedRef && !(back.direction === 'in' && (REVERSAL.test(back.description) || refund))) return
     let match = -1
     rows.forEach((paid, j) => {
+      if (j === i || used.has(j) || original[j].category || paid.direction === back.direction || paid.amountMinor !== back.amountMinor) return
+      // A refund that names its order needs no other evidence.
+      if (back.relatedRef) {
+        if (paid.ref === back.relatedRef) match = j
+        return
+      }
       const age = (Date.parse(back.date) - Date.parse(paid.date)) / 86_400_000
-      if (paid.direction !== 'out' || used.has(j) || original[j].category || paid.amountMinor !== back.amountMinor) return
       if (age < 0 || age > REVERSAL_DAYS || (back.time && paid.time && at(paid) > at(back))) return
       if (match < 0 || at(paid) > at(rows[match])) match = j
     })
     if (match < 0) return
+    used.add(i)
     used.add(match)
     rows[match] = { ...rows[match], category: 'Reversed' }
     rows[i] = { ...back, category: 'Reversed' }

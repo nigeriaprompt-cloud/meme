@@ -3,8 +3,11 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useState, type ChangeEvent } from 'react'
 import { deleteImport, readImports, readTransactions, saveImport, type Profile } from './db'
 import { readSheetResult, splitSections, type Sheet } from './import/accounts'
+import { categorise } from './categories'
 import { applyOpay, describe, guessBank } from './import/opay'
-import { detectMapping, type AmountMode, type DateOrder, type Mapping } from './import/parse'
+import { applyPalmpay, looksLikePalmpay, repeatedIds } from './import/palmpay'
+import { applyPalmpayBusiness, looksLikePalmpayBusiness } from './import/palmpayBusiness'
+import { detectMapping, type Cell, type AmountMode, type DateOrder, type Mapping } from './import/parse'
 import { readRows } from './import/readFile'
 import { fileWarnings, findDuplicates } from './import/validate'
 
@@ -15,13 +18,25 @@ const primary = 'w-full rounded-xl bg-plum py-3 font-semibold text-white transit
 // Outside the component, so it runs once when the check screen appears.
 const bringIntoView = (el: HTMLElement | null) => el?.scrollIntoView()
 
+const adapters = { opay: applyOpay, palmpay: applyPalmpay, 'palmpay-business': applyPalmpayBusiness }
+type Bank = keyof typeof adapters | 'other'
+
+// Column headings are stronger evidence than a bank's name appearing somewhere in the file.
+function detectBank(sheets: { rows: Cell[][] }[]): Bank {
+  if (looksLikePalmpayBusiness(sheets)) return 'palmpay-business'
+  if (looksLikePalmpay(sheets)) return 'palmpay'
+  return guessBank(sheets) ? 'opay' : 'other'
+}
+
+const LEFT_OUT_ON_PURPOSE = ['Failed or pending transaction', 'Another currency']
+
 type ColumnKey = 'date' | 'description' | 'debit' | 'credit' | 'amount' | 'type' | 'balance'
 
 export default function Upload({ profile }: { profile: Profile }) {
   const [file, setFile] = useState<{ name: string; sheets: Sheet[] }>()
   const [mappings, setMappings] = useState<Mapping[]>([])
   const [shown, setShown] = useState(0) // the sheet whose columns are on screen
-  const [opay, setOpay] = useState(false)
+  const [bank, setBank] = useState<Bank>('other')
   const [confirmed, setConfirmed] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -55,7 +70,7 @@ export default function Upload({ profile }: { profile: Profile }) {
       if (!sheets.length) throw new Error('This file has no transaction rows.')
       setFile({ name: chosen.name, sheets })
       setMappings(sheets.map((s) => detectMapping(s.rows)))
-      setOpay(guessBank(sheets))
+      setBank(detectBank(sheets))
     } catch (err) {
       setError(err instanceof Error ? err.message : 'This file could not be read.')
     } finally {
@@ -67,7 +82,15 @@ export default function Upload({ profile }: { profile: Profile }) {
   const mapping: Mapping | undefined = mappings[shown]
   // Every sheet is read, each with its own columns.
   const plain = file ? file.sheets.map((s, i) => readSheetResult(s, mappings[i])) : []
-  const read = opay ? plain.map(applyOpay) : plain
+  const opay = bank === 'opay'
+  const palmpay = bank === 'palmpay' || bank === 'palmpay-business'
+  // Lines in another currency cannot be added to this profile's totals.
+  const read = (bank === 'other' ? plain : plain.map(adapters[bank])).map((r) => {
+    const foreign = (row: { currency?: string }) => !!row.currency && row.currency.toUpperCase() !== profile.currency
+    return r.rows.some(foreign)
+      ? { ...r, rows: r.rows.filter((x) => !foreign(x)), skipped: [...r.skipped, ...r.rows.filter(foreign).map(() => ({ line: 0, reason: 'Another currency' }))] }
+      : r
+  })
   const problem = read[shown]?.problem
   const readable = read.filter((r) => !r.problem)
   const accounts = readable.flatMap((r) => (r.account ? [r.account] : []))
@@ -77,9 +100,11 @@ export default function Upload({ profile }: { profile: Profile }) {
   const doubts = [
     ...read.filter((r) => r.problem).map((r) => `${r.name} could not be read.`),
     ...accounts.filter((a) => a.check.status === 'mismatch').map((a) => `${a.name} does not reconcile.`),
-    ...(result && result.skipped.length > result.valid.length / 10 ? ['Many rows were skipped.'] : []),
+    ...(result && result.skipped.filter((x) => !LEFT_OUT_ON_PURPOSE.includes(x.reason)).length > result.valid.length / 10 ? ['Many rows were skipped.'] : []),
     ...(opay && found.accounts.some((a) => a.kind === 'unknown') ? ['An account could not be identified as wallet or savings.'] : []),
   ]
+  const repeated = palmpay && result ? repeatedIds(result.valid) : 0
+  if (repeated) doubts.push(`${repeated} ${repeated === 1 ? 'line repeats' : 'lines repeat'} a transaction ID.`)
   const header = sheet && mapping ? (sheet.rows[mapping.headerRow] ?? []) : []
   const width = sheet ? sheet.rows.slice(0, 40).reduce((w, r) => Math.max(w, r.length), 0) : 0
   // An earlier import without account names would hide the matching lines of this one.
@@ -146,6 +171,8 @@ export default function Upload({ profile }: { profile: Profile }) {
         <p className="mt-2 text-sm">
           Try an invented sample:{' '}
           <a className="font-medium text-plum underline" href="/samples/personal-2026.csv" download>Personal (CSV)</a>{' · '}
+          <a className="font-medium text-plum underline" href="/samples/palmpay-consumer.csv" download>PalmPay (CSV)</a>{' · '}
+          <a className="font-medium text-plum underline" href="/samples/palmpay-business.csv" download>PalmPay Business (CSV)</a>{' · '}
           <a className="font-medium text-plum underline" href="/samples/opay-style-2026.csv" download>OPay-style (CSV)</a>{' · '}
           <a className="font-medium text-plum underline" href="/samples/opay-two-accounts-2026.xlsx" download>OPay wallet and savings (Excel)</a>{' · '}
           <a className="font-medium text-plum underline" href="/samples/business-2026.xlsx" download>Business (Excel)</a>
@@ -197,8 +224,10 @@ export default function Upload({ profile }: { profile: Profile }) {
           )}
           <label className="mt-3 block text-sm font-medium">
             Statement from
-            <select className={field} value={opay ? 'opay' : 'other'} onChange={(e) => { setOpay(e.target.value === 'opay'); setConfirmed(false) }}>
+            <select className={field} value={bank} onChange={(e) => { setBank(e.target.value as Bank); setConfirmed(false); setFlipped(new Set()) }}>
               <option value="opay">OPay</option>
+              <option value="palmpay">PalmPay</option>
+              <option value="palmpay-business">PalmPay Business</option>
               <option value="other">Another bank, or not sure</option>
             </select>
           </label>
@@ -219,6 +248,12 @@ export default function Upload({ profile }: { profile: Profile }) {
               ))}
               {found.savings && !found.wallet && <p className="mt-2">The wallet side is not in this file.</p>}
             </dl>
+          )}
+          {palmpay && (
+            <p className="mt-3 rounded-2xl bg-lilac p-3 text-sm">
+              {categorise(profile.mode, chosen, []).filter((r) => r.category === 'To confirm').length} lines will wait for you to
+              say what they are. Until then they are not counted as income or spending. Please check the preview.
+            </p>
           )}
           <div className="mt-3 grid gap-3 sm:grid-cols-2">
             <label className="block text-sm font-medium">
@@ -324,7 +359,7 @@ export default function Upload({ profile }: { profile: Profile }) {
               </ul>
               {result.skipped.length > 0 && (
                 <details className="mt-2 text-sm">
-                  <summary className="cursor-pointer font-medium text-plum">See skipped rows</summary>
+                  <summary className="cursor-pointer py-1 font-medium text-plum">See skipped rows</summary>
                   <ul className="mt-1">
                     {result.skipped.slice(0, 50).map((s) => <li key={s.line}>Row {s.line}: {s.reason}</li>)}
                   </ul>

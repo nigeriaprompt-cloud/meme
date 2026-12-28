@@ -136,3 +136,5 @@
   health score (this replaces the loan rules in the PalmPay request). Money described as a loan now
   counts as ordinary money. Removed the "did you move your own money / counted twice" question and
   notices, and the advice item about uncounted money.
+
+- 2026-12-28: owner request: sponsor footer (theprompt.org.ng and the owner's public WhatsApp number).

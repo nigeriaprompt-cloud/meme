@@ -136,6 +136,13 @@ export default function App() {
             </p>
           </section>
         )}
+        <footer className="mt-10 border-t border-lilac pt-3 text-center text-sm text-ink/70 print:hidden">
+          <p>Sponsored by</p>
+          <p className="flex flex-wrap justify-center gap-x-5">
+            <a className="py-2 font-semibold text-plum underline" href="https://theprompt.org.ng" target="_blank" rel="noopener noreferrer">theprompt.org.ng</a>
+            <a className="py-2 font-semibold text-plum underline" href="https://wa.me/2349072558414" target="_blank" rel="noopener noreferrer">WhatsApp 09072558414</a>
+          </p>
+        </footer>
       </main>
     </div>
   )

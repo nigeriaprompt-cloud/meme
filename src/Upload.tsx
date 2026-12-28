@@ -12,6 +12,9 @@ const card = 'mt-6 rounded-3xl border border-lilac bg-white p-5 shadow-sm animat
 const field = 'mt-1 w-full rounded-xl border border-ink/20 bg-white px-3 py-2'
 const primary = 'w-full rounded-xl bg-plum py-3 font-semibold text-white transition-transform duration-150 active:scale-95 disabled:opacity-50'
 
+// Outside the component, so it runs once when the check screen appears.
+const bringIntoView = (el: HTMLElement | null) => el?.scrollIntoView()
+
 type ColumnKey = 'date' | 'description' | 'debit' | 'credit' | 'amount' | 'type' | 'balance'
 
 export default function Upload({ profile }: { profile: Profile }) {
@@ -111,6 +114,7 @@ export default function Upload({ profile }: { profile: Profile }) {
       await saveImport(profile.id, file.name, mapping, chosen, accounts)
       setDone(`Saved ${chosen.length} transactions from ${file.name}.`)
       reset()
+      scrollTo({ top: 0 }) // where the "Saved" message is
     } catch {
       setError('Could not save. Your device may be out of storage space.')
     } finally {
@@ -152,8 +156,29 @@ export default function Upload({ profile }: { profile: Profile }) {
       </section>
 
       {file && mapping && (
-        <section className={card}>
+        <section ref={bringIntoView} className={`${card} scroll-mt-16`}>
           <h2 className="truncate text-lg font-semibold">Check the columns: {file.name}</h2>
+          {imported && (
+            <p role="alert" className="mt-3 rounded-xl bg-lilac p-3 text-sm font-medium">
+              Some of these lines were imported earlier without account details. Delete that file under
+              Imported files below, then save this one.
+            </p>
+          )}
+          {doubts.length > 0 && !!chosen.length && (
+            <div className="mt-3 rounded-2xl border border-rose p-3 text-sm">
+              <ul>{doubts.map((d) => <li key={d}>{d}</li>)}</ul>
+              <label className="mt-2 flex items-center gap-3 py-1 font-medium">
+                <input type="checkbox" className="size-5 shrink-0 accent-plum" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} />
+                I have checked the columns and want to save anyway
+              </label>
+            </div>
+          )}
+          {/* Stays in reach while the columns below are checked; sits under the music button. */}
+          <div className="sticky top-16 z-10 -mx-2 mt-2 rounded-2xl bg-white/95 p-2 shadow-md">
+            <button className={primary} disabled={busy || !chosen.length || imported || (doubts.length > 0 && !confirmed)} onClick={save}>
+              Save {chosen.length || ''} transactions
+            </button>
+          </div>
           {file.sheets.length > 1 && (
             <div className="mt-3 rounded-2xl bg-lilac p-3 text-sm">
               <p className="font-medium">{file.sheets.length} sheets found, all will be saved together</p>
@@ -248,12 +273,6 @@ export default function Upload({ profile }: { profile: Profile }) {
                   {a.name}: {a.check.note}
                 </p>
               ))}
-              {imported && (
-                <p role="alert" className="mt-2 rounded-xl bg-lilac p-3 text-sm font-medium">
-                  Some of these lines were imported earlier without account details. Delete that file under
-                  Imported files below, then save this one.
-                </p>
-              )}
               {[...new Set(readable.flatMap((r) => (r.account?.check.status.startsWith('reconciled') ? [] : fileWarnings(r.rows, today))))].map((w) => (
                 <p key={w} role="alert" className="mt-2 rounded-xl bg-lilac p-3 text-sm">{w}</p>
               ))}
@@ -314,18 +333,6 @@ export default function Upload({ profile }: { profile: Profile }) {
               )}
             </div>
           )}
-          {doubts.length > 0 && !!chosen.length && (
-            <div className="mt-3 rounded-2xl border border-rose p-3 text-sm">
-              <ul>{doubts.map((d) => <li key={d}>{d}</li>)}</ul>
-              <label className="mt-2 flex items-center gap-3 py-1 font-medium">
-                <input type="checkbox" className="size-5 shrink-0 accent-plum" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} />
-                I have checked the columns and want to save anyway
-              </label>
-            </div>
-          )}
-          <button className={`${primary} mt-4`} disabled={busy || !chosen.length || imported || (doubts.length > 0 && !confirmed)} onClick={save}>
-            Save {chosen.length || ''} transactions
-          </button>
           <button className="mt-2 w-full py-2 text-ink/70" onClick={reset}>Cancel</button>
         </section>
       )}

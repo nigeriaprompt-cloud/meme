@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import Papa from 'papaparse'
 import { describe, expect, it } from 'vitest'
 import { totals } from '../calc'
-import { categorise } from '../categories'
+import { categorise, payeeKey } from '../categories'
 import { counterparty } from '../people'
 import { readSheetResult } from './accounts'
 import { guessBank } from './opay'
@@ -64,6 +64,12 @@ describe('PalmPay Business report', () => {
     const rows = categorise('business', business().rows, [])
     expect(rows.map((r) => r.category)).toEqual(['To confirm', 'Reversed', 'Reversed', 'To confirm'])
     expect(totals(rows)).toMatchObject({ income: 0, spending: 0, unmatchedIn: 25_000_00, unmatchedOut: 2_000_00 })
+  })
+
+  it('applies a choice for one Pay ID to that Pay ID only', () => {
+    const rows = categorise('business', business().rows, [{ match: 'pay id samplepay1', direction: 'in', category: 'Sales' }])
+    expect(rows.map((r) => r.category)).toEqual(['Sales', 'Reversed', 'Reversed', 'To confirm'])
+    expect(payeeKey('Pay ID SAMPLEPAY1')).not.toBe(payeeKey('Pay ID SAMPLEPAY2'))
   })
 
   it('flags a running balance that does not follow on', () => {

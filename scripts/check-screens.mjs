@@ -65,6 +65,12 @@ async function screens(label) {
   const download = page.waitForEvent('download')
   await page.getByRole('button', { name: /^Share:/ }).first().click()
   await download
+  await page.locator('main li button').first().click()
+  await check(`${label} milestone story`)
+  const fromStory = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Share to status' }).click()
+  await fromStory
+  await page.getByRole('button', { name: 'Close', exact: true }).click()
   await go('transactions')
   await page.locator('main li button').first().click()
   await check(`${label} transaction opened`)
@@ -77,6 +83,9 @@ async function screens(label) {
   for (const summary of await page.locator('summary').all()) await summary.click()
   await check(`${label} insights opened`)
   await go('wrapped-2026')
+  const slidePicture = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Share to status' }).click()
+  await slidePicture
   for (let i = 1; i <= 12; i++) {
     await check(`${label} wrapped slide ${i}`)
     const next = page.getByRole('button', { name: 'Next' })

@@ -103,3 +103,8 @@
 - 2026-12-28: the Money in / Money out switch shows on personal Home too.
 
 **Next step:** 12 (year-over-year comparison), then 16 (shareable cards); both were skipped.
+
+- 2026-12-28: owner request: Wrapped and milestones are now full-screen 9:16 stories, like a WhatsApp
+  status (src/Story.tsx): progress bars, tap to move, hold to pause, and "Share to status" makes a
+  1080x1920 picture on the device (src/storyImage.ts, replaces shareCard.ts). Shared pictures hide
+  amounts unless ticked and never carry names.

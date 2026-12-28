@@ -13,5 +13,10 @@ describe('wrappedSlides', () => {
     expect(got[2]).toMatchObject({ big: 'N400', note: 'That is 40% of the money that came in.' })
     expect(got[3].big).toBe('Rent & housing')
   })
+  it('keeps money and names off the shared picture', () => {
+    const got = slides([t(1, 'pay', 1000, 'Salary', 'in'), t(2, 'Ada Obi', 300, 'Transfers'), t(3, 'uber', 100, 'Transport')])
+    expect(got.every((s) => !/N\d|Ada Obi/.test(`${s.label} ${s.safe.big} ${s.safe.note}`))).toBe(true)
+    expect(got.find((s) => s.id === 'out')!.safe.big).toBe('40%')
+  })
   it('has nothing to show for no data', () => expect(slides([])).toEqual([]))
 })

@@ -23,14 +23,14 @@ describe('PalmPay personal statement', () => {
     expect(looksLikePalmpay([sheet('personal-2026.csv')])).toBe(false)
   })
 
-  it('keeps loans, interest, levies, reversals and unexplained money apart', () => {
+  it('keeps interest, levies, reversals and unexplained money apart', () => {
     const rows = categorise('personal', consumer().rows, [])
     expect(rows.map((r) => r.category)).toEqual([
-      'To confirm', 'Transfers', 'Bank charges', 'Other income', 'Loans', 'Airtime & data',
-      'Reversed', 'Reversed', 'Bank charges', 'To confirm', 'Loans',
+      'To confirm', 'Transfers', 'Bank charges', 'Other income', 'Other', 'Airtime & data',
+      'Reversed', 'Reversed', 'Bank charges', 'To confirm', 'Other',
     ])
     expect(totals(rows)).toMatchObject({
-      income: 120_50, spending: 11_060_00, borrowed: 20_000_00, repaid: 5_000_00,
+      income: 20_120_50, spending: 16_060_00,
       unmatchedIn: 50_500_00, reversedIn: 3_000_00, reversedOut: 3_000_00,
     })
     expect(rows[0]).toMatchObject({ description: 'Received from Ada Sample', ref: 'PPSAMPLE001', account: 'PalmPay' })
@@ -39,7 +39,7 @@ describe('PalmPay personal statement', () => {
 
   it('lets the person say what a received transfer was', () => {
     const rows = categorise('personal', consumer().rows, [{ match: 'received from ada sample', direction: 'in', category: 'Salary' }])
-    expect(totals(rows).income).toBe(50_120_50)
+    expect(totals(rows).income).toBe(70_120_50)
   })
 
   it('counts repeated transaction IDs but not a levy sharing one', () => {

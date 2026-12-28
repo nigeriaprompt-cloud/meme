@@ -40,13 +40,13 @@ describe('sample totals', () => {
 })
 
 describe('rules', () => {
-  it('keeps savings and loans out of income and spending', () => {
+  it('keeps savings out of income and spending', () => {
     const t = totals([
-      e('2026-01-01', 'in', 1000), e('2026-01-02', 'in', 500, 'Loans'), e('2026-01-03', 'out', 100, 'Loans'),
+      e('2026-01-01', 'in', 1000),
       e('2026-01-04', 'out', 200, 'Savings & investment'), e('2026-01-05', 'in', 50, 'Savings & investment'),
       e('2026-01-06', 'out', 300),
     ])
-    expect(t).toMatchObject({ income: 1000, spending: 300, surplus: 700, borrowed: 500, repaid: 100, saved: 200, cashFlow: 950 })
+    expect(t).toMatchObject({ income: 1000, spending: 300, surplus: 700, saved: 200, cashFlow: 550 })
   })
   it('fills empty months across years', () => {
     const list = [e('2025-11-30', 'out', 1), e('2026-02-01', 'out', 2)]

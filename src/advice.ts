@@ -34,15 +34,6 @@ export function advise(mode: Mode, entries: Activity[], money: (minor: number) =
   if (!months.length) return found
   const typicalSpend = Math.round(spent / months.length)
 
-  const waiting = entries.filter((e) => e.category === 'To confirm')
-  if (waiting.length) {
-    add({
-      id: 'confirm', area: 'Money in', title: `Answer ${waiting.length} ${waiting.length === 1 ? 'transaction' : 'transactions'} first`,
-      insight: `${money(sum(waiting))} is not counted yet, so the advice below may be off.`,
-      action: 'Open Transactions and say what they were. One answer covers the same sender next time.',
-    })
-  }
-
   // ---------- How money comes in ----------
   const sources = business ? topCustomers(entries) : people(inflows, 'in')
     .sort((a, b) => b.total - a.total).map((p) => ({ name: p.name, total: p.total, times: p.times }))

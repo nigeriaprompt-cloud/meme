@@ -21,10 +21,10 @@ describe('categories', () => {
     const rows: (ParsedRow & { category?: string })[] = [
       { ...base, description: 'TRF JANE 0012 MAR', direction: 'out' },
       { ...base, description: 'TRF JANE 0990 APR', direction: 'in' },
-      { ...base, description: 'TRF JANE', direction: 'out', category: 'Loans' },
+      { ...base, description: 'TRF JANE', direction: 'out', category: 'Health' },
     ]
     const rules = [{ match: payeeKey('TRF JANE'), direction: 'out' as const, category: 'Family & giving' }]
-    expect(categorise('personal', rows, rules).map((r) => r.category)).toEqual(['Family & giving', 'Transfers', 'Loans'])
+    expect(categorise('personal', rows, rules).map((r) => r.category)).toEqual(['Family & giving', 'Transfers', 'Health'])
   })
   it('categorises every personal sample row', () => {
     const list = load('personal', Papa.parse<string[]>(readFileSync('public/samples/personal-2026.csv', 'utf8')).data)

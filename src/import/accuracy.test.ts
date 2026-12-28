@@ -2,7 +2,6 @@ import { readSheet } from 'read-excel-file/node'
 import { describe, expect, it } from 'vitest'
 import { totals } from '../calc'
 import { categorise } from '../categories'
-import { ownTransferGuesses } from '../ownTransfers'
 import { copiedSheets, readSheetResult } from './accounts'
 import { bankName } from './banks'
 import { applyOpay } from './opay'
@@ -59,22 +58,22 @@ describe('OPay, however the accounts arrive', () => {
   })
 })
 
-describe('several banks', () => {
-  const row = (id: number, account: string, direction: 'in' | 'out', extra: Partial<ParsedRow> = {}) =>
-    ({ id, importId: id, date: '2026-05-01', description: 'Transfer', amountMinor: 20_000_00, direction, account, category: direction === 'in' ? 'To confirm' : 'Transfers', ...extra })
-
-  it('asks about money that left one bank and reached another', () => {
-    expect(ownTransferGuesses([row(1, 'GTBank', 'out'), row(2, 'Kuda', 'in')])).toHaveLength(1)
-  })
-  it('does not ask within one account, days apart, for small sums or for explained lines', () => {
-    for (const other of [row(2, 'GTBank', 'in'), row(2, 'Kuda', 'in', { date: '2026-05-04' }), row(2, 'Kuda', 'in', { amountMinor: 500_00 }), { ...row(2, 'Kuda', 'in'), category: 'Salary' }]) {
-      expect(ownTransferGuesses([row(1, 'GTBank', 'out'), other])).toEqual([])
-    }
-  })
+describe('bank names', () => {
   it('names a bank from titles and file names, never from transactions', () => {
     const rows: Cell[][] = [['Date', 'Narration', 'Debit', 'Credit'], ['01/05/2026', 'Transfer to GTBank', '1', '']]
     expect(bankName([{ name: 'Sheet1', rows }], 'export.csv')).toBeUndefined()
     expect(bankName([{ name: 'Sheet1', rows: [['Guaranty Trust Bank'], ...rows] }], 'export.csv')).toBe('GTBank')
     expect(bankName([{ name: 'Sheet1', rows }], 'UBA_statement.xlsx')).toBe('UBA')
+  })
+})
+
+describe('no loan heading', () => {
+  it('counts money described as a loan like any other money, even if it was saved as one', () => {
+    const rows = categorise('personal', [
+      { date: '2026-05-01', description: 'Student loan from Sample University', amountMinor: 50_000_00, direction: 'in' as const },
+      { date: '2026-05-02', description: 'Money from Sample', amountMinor: 1_000_00, direction: 'in' as const, category: 'Loans' },
+    ], [])
+    expect(rows.map((r) => r.category)).not.toContain('Loans')
+    expect(totals(rows).income).toBe(51_000_00)
   })
 })

@@ -131,3 +131,8 @@
   "+5,000", "N5,000", "May 1, 2026" and Excel day numbers skipped. A sheet that repeats another is
   left out. Bank name read from titles/file name. Transactions asks about possible moves between own
   banks (same amount, within a day). OPay handling unchanged.
+
+- 2026-12-28: owner request: removed the Loans category, every loan heading and the loan part of the
+  health score (this replaces the loan rules in the PalmPay request). Money described as a loan now
+  counts as ordinary money. Removed the "did you move your own money / counted twice" question and
+  notices, and the advice item about uncounted money.

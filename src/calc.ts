@@ -17,9 +17,7 @@ export interface Totals {
   surplus: number
   saved: number
   savingsWithdrawn: number
-  borrowed: number
-  repaid: number
-  /** surplus + borrowed - repaid - saved + savingsWithdrawn. Own transfers are ignored. */
+  /** surplus - saved + savingsWithdrawn. Own transfers are ignored. */
   cashFlow: number
   ownTransferIn: number
   ownTransferOut: number
@@ -34,7 +32,6 @@ export interface Totals {
 const notEarnedOrSpent: Record<string, { in: keyof Totals; out: keyof Totals }> = {
   'Own transfer': { in: 'ownTransferIn', out: 'ownTransferOut' },
   'Savings & investment': { in: 'savingsWithdrawn', out: 'saved' },
-  Loans: { in: 'borrowed', out: 'repaid' },
   Reversed: { in: 'reversedIn', out: 'reversedOut' },
   Unmatched: { in: 'unmatchedIn', out: 'unmatchedOut' },
   'To confirm': { in: 'unmatchedIn', out: 'unmatchedOut' },
@@ -43,14 +40,14 @@ const notEarnedOrSpent: Record<string, { in: keyof Totals; out: keyof Totals }> 
 export function totals(entries: Entry[]): Totals {
   const t: Totals = {
     count: entries.length, income: 0, spending: 0, surplus: 0, saved: 0, savingsWithdrawn: 0,
-    borrowed: 0, repaid: 0, cashFlow: 0, ownTransferIn: 0, ownTransferOut: 0, reversedIn: 0, reversedOut: 0, unmatchedIn: 0, unmatchedOut: 0,
+    cashFlow: 0, ownTransferIn: 0, ownTransferOut: 0, reversedIn: 0, reversedOut: 0, unmatchedIn: 0, unmatchedOut: 0,
   }
   for (const e of entries) {
     const field = notEarnedOrSpent[e.category]?.[e.direction] ?? (e.direction === 'in' ? 'income' : 'spending')
     t[field] += e.amountMinor
   }
   t.surplus = t.income - t.spending
-  t.cashFlow = t.surplus + t.borrowed - t.repaid - t.saved + t.savingsWithdrawn
+  t.cashFlow = t.surplus - t.saved + t.savingsWithdrawn
   return t
 }
 

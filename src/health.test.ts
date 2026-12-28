@@ -14,7 +14,7 @@ describe('health', () => {
   it('adds up the factors', () => {
     const saving = [1, 2, 3].map((m) => t(m, 'out', 100, 'Own transfer', 'to own savings'))
     expect(health('personal', year(500, saving))).toMatchObject({ score: 100, personality: { name: 'The Builder' } })
-    expect(health('personal', year(1500))).toMatchObject({ score: 20, personality: { name: 'The Stretcher' } })
+    expect(health('personal', year(1500))).toMatchObject({ score: 10, personality: { name: 'The Stretcher' } })
     expect(health('business', year(500))).toMatchObject({ score: 100, personality: { name: 'The Profit Keeper' } })
   })
 })

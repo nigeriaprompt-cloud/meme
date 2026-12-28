@@ -33,7 +33,7 @@ export function answer(id: QuestionId, entries: Txn[], period: string, money: (m
   if (id === 'went') {
     if (!spent.length) return nothing('spending')
     return {
-      summary: `You spent ${money(t.spending)} in ${period}. Savings, loan repayments and own transfers are not counted.`,
+      summary: `You spent ${money(t.spending)} in ${period}. Savings and own transfers are not counted.`,
       lines: byCategory(entries, 'out').map((c) => `${c.category}: ${money(c.amount)} (${Math.round((c.amount / t.spending) * 100)}%)`),
       evidence: spent,
     }
@@ -42,7 +42,7 @@ export function answer(id: QuestionId, entries: Txn[], period: string, money: (m
     const income = largest(entries, 'in', entries.length)
     if (!income.length) return nothing('income')
     return {
-      summary: `${money(t.income)} came in during ${period}. Loans, savings withdrawals and own transfers are not counted.`,
+      summary: `${money(t.income)} came in during ${period}. Savings withdrawals and own transfers are not counted.`,
       lines: byCategory(entries, 'in').map((c) => `${c.category}: ${money(c.amount)}`),
       evidence: income,
     }

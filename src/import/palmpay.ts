@@ -53,7 +53,6 @@ export function palmpayCategory(description: string, direction: ParsedRow['direc
   const d = description.toLowerCase()
   const into = direction === 'in'
   if (into && /cash ?box.*interest|interest.*cash ?box/.test(d)) return 'Other income'
-  if (/disbursement.*loan|loan.*disbursement/.test(d)) return 'Loans'
   if (!into && /transfer levy|stamp duty|\bemtl\b/.test(d)) return 'Bank charges'
   if (!into && /\bairtime\b/.test(d)) return 'Airtime & data'
   // Money coming back is only cancelled when the matching payment is found (see categories.ts).

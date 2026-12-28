@@ -90,7 +90,7 @@ export function PeopleView({ entries, money }: { entries: Activity[]; money: (n:
       )}
       {moves.length > 0 && (
         <p className="mt-3 rounded-xl bg-lilac p-3 text-sm">
-          {moves.length} wallet moves (OWealth or auto-save) were left out, so money is not counted twice.
+          {moves.length} wallet moves (OWealth or auto-save) were left out.
         </p>
       )}
     </>

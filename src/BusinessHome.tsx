@@ -10,8 +10,9 @@ import Tiles from './Tiles'
 const sum = (list: Activity[]) => list.reduce((s, e) => s + e.amountMinor, 0)
 const change = (v: number) => `${v >= 0 ? '▲' : '▼'} ${Math.abs(Math.round(v))}%`
 
-/** The business Home: how money comes in. */
-export default function BusinessHome({ rows: all, year, years, onYear, money }: {
+/** The money-in side of Home. */
+export default function BusinessHome({ business, rows: all, year, years, onYear, money }: {
+  business: boolean
   rows: Activity[]
   year: number
   years: number[]
@@ -81,7 +82,7 @@ export default function BusinessHome({ rows: all, year, years, onYear, money }: 
 
       {months.length === 0 ? <p className={card}>No money received was found for {year}.</p> : (
         <section className={`${card} max-sm:px-3`}>
-          <h2 className="text-lg font-semibold">Revenue growth, {year}</h2>
+          <h2 className="text-lg font-semibold">{business ? 'Revenue growth' : 'Money in by month'}, {year}</h2>
           <div className="mt-3 flex h-44 items-end">
             {months.map((m) => (
               <button key={m.month} type="button" aria-pressed={selected === m.month} onClick={() => setMonth(selected === m.month ? '' : m.month)}

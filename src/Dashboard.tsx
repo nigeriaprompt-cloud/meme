@@ -13,7 +13,7 @@ export default function Dashboard({ profile, onYear }: { profile: Profile; onYea
   const all = useEntries(profile)
   const [pickedYear, setYear] = useState<number>()
   const [month, setMonth] = useState('')
-  const [flow, setFlow] = useState<'in' | 'out'>('in')
+  const [pickedFlow, setFlow] = useState<'in' | 'out'>()
   const [pickedMonth, setCalendarMonth] = useState('')
   const [pickedDay, setDay] = useState('')
   // The page heading shows the year on screen.
@@ -36,7 +36,9 @@ export default function Dashboard({ profile, onYear }: { profile: Profile; onYea
   const available = years(all)
   const year = pickedYear && available.includes(pickedYear) ? pickedYear : available[0]
   const business = profile.mode === 'business'
-  const flowSwitch = business && (
+  // Business profiles open on money in, personal ones on spending.
+  const flow = pickedFlow ?? (business ? 'in' : 'out')
+  const flowSwitch = (
     <div role="group" aria-label="Money in or out" className="mt-4 grid grid-cols-2 gap-1 rounded-2xl bg-lilac p-1">
       {([['in', '↓ Money in'], ['out', '↑ Money out']] as const).map(([id, label]) => (
         <button key={id} type="button" aria-pressed={flow === id} onClick={() => setFlow(id)}
@@ -46,11 +48,11 @@ export default function Dashboard({ profile, onYear }: { profile: Profile; onYea
       ))}
     </div>
   )
-  if (business && flow === 'in') {
+  if (flow === 'in') {
     return (
       <>
         {flowSwitch}
-        <BusinessHome rows={all} year={year} years={available} onYear={setYear} money={money} />
+        <BusinessHome business={business} rows={all} year={year} years={available} onYear={setYear} money={money} />
       </>
     )
   }

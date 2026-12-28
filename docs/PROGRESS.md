@@ -100,4 +100,6 @@
 
 - 2026-12-28: calendar, clock and weekdays added to the business Money in view (owner request).
 
+- 2026-12-28: the Money in / Money out switch shows on personal Home too.
+
 **Next step:** 12 (year-over-year comparison), then 16 (shareable cards); both were skipped.

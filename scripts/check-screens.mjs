@@ -142,6 +142,10 @@ try {
   await check('empty home')
   await importSample('personal-2026.csv', 'personal')
   await screens('personal')
+  await go('home')
+  await page.getByRole('button', { name: '↓ Money in' }).click()
+  await page.getByText('Who paid you, day by day').waitFor()
+  await check('personal money in')
 
   await go('home')
   await page.getByRole('heading', { level: 1, name: 'Year 2026' }).waitFor()

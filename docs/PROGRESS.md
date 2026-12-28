@@ -108,3 +108,6 @@
   status (src/Story.tsx): progress bars, tap to move, hold to pause, and "Share to status" makes a
   1080x1920 picture on the device (src/storyImage.ts, replaces shareCard.ts). Shared pictures hide
   amounts unless ticked and never carry names.
+
+- 2026-12-28: owner request: after choosing a file, Save is at the top of the check screen and stays
+  in view while scrolling. Not saved automatically, so wrong columns can be caught first.

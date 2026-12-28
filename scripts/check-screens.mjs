@@ -42,6 +42,14 @@ async function importSample(file, label) {
   await go('upload')
   await page.locator('input[type=file]').setInputFiles(`public/samples/${file}`)
   await page.getByRole('button', { name: /^Save \d+ transactions/ }).waitFor()
+  // Save must be on screen as soon as the file is read, and stay there while scrolling.
+  const save = page.getByRole('button', { name: /^Save \d+ transactions/ })
+  for (const scroll of [0, 250]) {
+    await page.mouse.wheel(0, scroll)
+    await page.waitForTimeout(300)
+    const box = await save.boundingBox()
+    if (!box || box.y < 0 || box.y + box.height > 740 - 70) problems.push(`${label}: Save button off screen at y=${box?.y}`)
+  }
   await check(`${label} column check`)
   await page.getByRole('button', { name: /^Save \d+ transactions/ }).click()
   await page.getByText(/^Saved \d+ transactions/).waitFor()
